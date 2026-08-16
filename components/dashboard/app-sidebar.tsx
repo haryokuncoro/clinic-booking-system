@@ -13,7 +13,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { TerminalSquareIcon, Settings2Icon, TerminalIcon, UserIcon } from "lucide-react"
+import { TerminalSquareIcon, Settings2Icon, TerminalIcon, UserIcon, HomeIcon } from "lucide-react"
 
 const data = {
   user: {
@@ -33,7 +33,7 @@ const data = {
       items: [
         {
           title: "Manage Bookings",
-          url: "#",
+          url: "/dashboard/bookings",
         },
         {
           title: "Booking History",
@@ -43,6 +43,22 @@ const data = {
           title: "Schedules",
           url: "#",
         },
+      ],
+    },
+    {
+      title: "Clinics",
+      url: "#",
+      icon: (
+        <HomeIcon
+        />
+      ),
+      isActive: true,
+      items: [
+        {
+          title: "Manage Clinics",
+          url: "/dashboard/clinics",
+        }
+        
       ],
     },
     {
@@ -56,7 +72,7 @@ const data = {
       items: [
         {
           title: "Manage Doctors",
-          url: "#",
+          url: "/dashboard/doctors",
         }
         
       ],
@@ -72,7 +88,7 @@ const data = {
       items: [
         {
           title: "Manage Patients",
-          url: "#",
+          url: "/dashboard/patients",
         },
         
       ],

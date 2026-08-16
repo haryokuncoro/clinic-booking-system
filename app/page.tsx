@@ -1,9 +1,9 @@
-import { Navbar } from "@/components/clinic/navbar";
-import { Hero } from "@/components/clinic/hero";
-import { Services } from "@/components/clinic/services";
-import { Doctors } from "@/components/clinic/doctors";
-import { CTA } from "@/components/clinic/cta";
-import { Footer } from "@/components/clinic/footer";
+import { Navbar } from "@/components/landing/navbar";
+import { Hero } from "@/components/landing/hero";
+import { Services } from "@/components/landing/services";
+import { Doctors } from "@/components/landing/doctors";
+import { CTA } from "@/components/landing/cta";
+import { Footer } from "@/components/landing/footer";
 
 export default function HomePage() {
   return (
