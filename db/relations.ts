@@ -1,101 +1,99 @@
-import {
-  defineRelations,
-} from "drizzle-orm";
-
+import { defineRelations } from "drizzle-orm";
 import * as schema from "./schema";
 
-export const relations = defineRelations(
-  schema,
-  (r) => ({
-    /* ---------------------------------------------------------------------- */
-    /* Better Auth                                                            */
-    /* ---------------------------------------------------------------------- */
+export const relations = defineRelations(schema, (r) => ({
+  /* ---------------------------------------------------------------------- */
+  /* Better Auth                                                            */
+  /* ---------------------------------------------------------------------- */
 
-    user: {
-      sessions: r.many.session(),
-      accounts: r.many.account(),
-      patient: r.one.patients(),
-    },
+  user: {
+    sessions: r.many.session(),
+    accounts: r.many.account(),
 
-    session: {
-      user: r.one.user({
-        from: r.session.userId,
-        to: r.user.id,
-      }),
-    },
+    patient: r.one.patients({
+      from: r.user.id,
+      to: r.patients.userId,
+    }),
+  },
 
-    account: {
-      user: r.one.user({
-        from: r.account.userId,
-        to: r.user.id,
-      }),
-    },
+  session: {
+    user: r.one.user({
+      from: r.session.userId,
+      to: r.user.id,
+    }),
+  },
 
-    /* ---------------------------------------------------------------------- */
-    /* Clinic                                                                 */
-    /* ---------------------------------------------------------------------- */
+  account: {
+    user: r.one.user({
+      from: r.account.userId,
+      to: r.user.id,
+    }),
+  },
 
-    clinic: {
-      schedules: r.many.schedules(),
-    },
+  /* ---------------------------------------------------------------------- */
+  /* Clinic                                                                 */
+  /* ---------------------------------------------------------------------- */
 
-    doctor: {
-      schedules: r.many.schedules(),
-    },
+  clinics: {
+    schedules: r.many.schedules(),
+  },
 
-    schedule: {
-      clinic: r.one.clinics({
-        from: r.schedules.clinicId,
-        to: r.clinics.id,
-      }),
+  doctors: {
+    schedules: r.many.schedules(),
+  },
 
-      doctor: r.one.doctors({
-        from: r.schedules.doctorId,
-        to: r.doctors.id,
-      }),
+  schedules: {
+    clinic: r.one.clinics({
+      from: r.schedules.clinicId,
+      to: r.clinics.id,
+    }),
 
-      slots: r.many.slots(),
-    },
+    doctor: r.one.doctors({
+      from: r.schedules.doctorId,
+      to: r.doctors.id,
+    }),
 
-    slot: {
-      schedule: r.one.schedules({
-        from: r.slots.scheduleId,
-        to: r.schedules.id,
-      }),
+    slots: r.many.slots(),
+  },
 
-      booking: r.one.bookings({
-        from: r.slots.id,
-        to: r.bookings.slotId,
-      }),
-    },
+  slots: {
+    schedule: r.one.schedules({
+      from: r.slots.scheduleId,
+      to: r.schedules.id,
+    }),
 
-    /* ---------------------------------------------------------------------- */
-    /* Patient                                                                */
-    /* ---------------------------------------------------------------------- */
+    booking: r.one.bookings({
+      from: r.slots.id,
+      to: r.bookings.slotId,
+    }),
+  },
 
-    patient: {
-      user: r.one.user({
-        from: r.patients.userId,
-        to: r.user.id,
-      }),
+  /* ---------------------------------------------------------------------- */
+  /* Patient                                                                */
+  /* ---------------------------------------------------------------------- */
 
-      bookings: r.many.bookings(),
-    },
+  patients: {
+    user: r.one.user({
+      from: r.patients.userId,
+      to: r.user.id,
+    }),
 
-    /* ---------------------------------------------------------------------- */
-    /* Booking                                                                */
-    /* ---------------------------------------------------------------------- */
+    bookings: r.many.bookings(),
+  },
 
-    booking: {
-      patient: r.one.patients({
-        from: r.bookings.patientId,
-        to: r.patients.id,
-      }),
+  /* ---------------------------------------------------------------------- */
+  /* Booking                                                                */
+  /* ---------------------------------------------------------------------- */
 
-      slot: r.one.slots({
-        from: r.bookings.slotId,
-        to: r.slots.id,
-      }),
-    },
-  }),
-);
+  bookings: {
+    patient: r.one.patients({
+      from: r.bookings.patientId,
+      to: r.patients.id,
+    }),
+
+    slot: r.one.slots({
+      from: r.bookings.slotId,
+      to: r.slots.id,
+    }),
+  },
+}));
