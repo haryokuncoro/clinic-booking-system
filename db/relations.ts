@@ -1,91 +1,101 @@
 import {
   defineRelations,
-  defineRelationsPart,
 } from "drizzle-orm";
 
 import * as schema from "./schema";
 
-export const relations = defineRelations(schema, (r) => ({
-  clinics: {
-    schedules: r.many.schedules(),
-  },
+export const relations = defineRelations(
+  schema,
+  (r) => ({
+    /* ---------------------------------------------------------------------- */
+    /* Better Auth                                                            */
+    /* ---------------------------------------------------------------------- */
 
-  doctors: {
-    schedules: r.many.schedules(),
-  },
+    user: {
+      sessions: r.many.session(),
+      accounts: r.many.account(),
+      patient: r.one.patients(),
+    },
 
-  schedules: {
-    clinic: r.one.clinics({
-      from: r.schedules.clinicId,
-      to: r.clinics.id,
-    }),
+    session: {
+      user: r.one.user({
+        from: r.session.userId,
+        to: r.user.id,
+      }),
+    },
 
-    doctor: r.one.doctors({
-      from: r.schedules.doctorId,
-      to: r.doctors.id,
-    }),
+    account: {
+      user: r.one.user({
+        from: r.account.userId,
+        to: r.user.id,
+      }),
+    },
 
-    slots: r.many.slots(),
-  },
+    /* ---------------------------------------------------------------------- */
+    /* Clinic                                                                 */
+    /* ---------------------------------------------------------------------- */
 
-  slots: {
-    schedule: r.one.schedules({
-      from: r.slots.scheduleId,
-      to: r.schedules.id,
-    }),
+    clinic: {
+      schedules: r.many.schedules(),
+    },
 
-    booking: r.one.bookings({
-      from: r.slots.id,
-      to: r.bookings.slotId,
-    }),
-  },
+    doctor: {
+      schedules: r.many.schedules(),
+    },
 
-  patients: {
-    bookings: r.many.bookings(),
-  },
+    schedule: {
+      clinic: r.one.clinics({
+        from: r.schedules.clinicId,
+        to: r.clinics.id,
+      }),
 
-  bookings: {
-    patient: r.one.patients({
-      from: r.bookings.patientId,
-      to: r.patients.id,
-    }),
+      doctor: r.one.doctors({
+        from: r.schedules.doctorId,
+        to: r.doctors.id,
+      }),
 
-    slot: r.one.slots({
-      from: r.bookings.slotId,
-      to: r.slots.id,
-    }),
-  },
-}));
+      slots: r.many.slots(),
+    },
 
-export const part = defineRelationsPart(schema, (r) => ({
-  schedules: {
-    clinic: r.one.clinics({
-      from: r.schedules.clinicId,
-      to: r.clinics.id,
-    }),
+    slot: {
+      schedule: r.one.schedules({
+        from: r.slots.scheduleId,
+        to: r.schedules.id,
+      }),
 
-    doctor: r.one.doctors({
-      from: r.schedules.doctorId,
-      to: r.doctors.id,
-    }),
-  },
+      booking: r.one.bookings({
+        from: r.slots.id,
+        to: r.bookings.slotId,
+      }),
+    },
 
-  slots: {
-    schedule: r.one.schedules({
-      from: r.slots.scheduleId,
-      to: r.schedules.id,
-    }),
-  },
+    /* ---------------------------------------------------------------------- */
+    /* Patient                                                                */
+    /* ---------------------------------------------------------------------- */
 
-  bookings: {
-    patient: r.one.patients({
-      from: r.bookings.patientId,
-      to: r.patients.id,
-    }),
+    patient: {
+      user: r.one.user({
+        from: r.patients.userId,
+        to: r.user.id,
+      }),
 
-    slot: r.one.slots({
-      from: r.bookings.slotId,
-      to: r.slots.id,
-    }),
-  },
-}));
+      bookings: r.many.bookings(),
+    },
+
+    /* ---------------------------------------------------------------------- */
+    /* Booking                                                                */
+    /* ---------------------------------------------------------------------- */
+
+    booking: {
+      patient: r.one.patients({
+        from: r.bookings.patientId,
+        to: r.patients.id,
+      }),
+
+      slot: r.one.slots({
+        from: r.bookings.slotId,
+        to: r.slots.id,
+      }),
+    },
+  }),
+);
