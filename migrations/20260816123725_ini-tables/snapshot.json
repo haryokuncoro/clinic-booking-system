@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "77d78dbc-2193-46b2-86ca-0839ee5f15e2",
+  "id": "c5f5da3d-6ede-416e-a9df-567876071253",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -29,6 +29,25 @@
       "schema": "public"
     },
     {
+      "values": [
+        "GENERAL_PRACTICE",
+        "CARDIOLOGY",
+        "DERMATOLOGY",
+        "PEDIATRICS",
+        "ORTHOPEDICS",
+        "NEUROLOGY",
+        "GYNECOLOGY",
+        "ENT",
+        "OPHTHALMOLOGY",
+        "PSYCHIATRY",
+        "DENTISTRY",
+        "OTHER"
+      ],
+      "name": "specialty",
+      "entityType": "enums",
+      "schema": "public"
+    },
+    {
       "isRlsEnabled": false,
       "name": "account",
       "entityType": "tables",
@@ -36,7 +55,19 @@
     },
     {
       "isRlsEnabled": false,
+      "name": "booking_status_history",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
       "name": "booking",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "clinic_hours",
       "entityType": "tables",
       "schema": "public"
     },
@@ -249,13 +280,104 @@
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": null,
+      "default": "now()",
       "generated": null,
       "identity": null,
       "name": "updated_at",
       "entityType": "columns",
       "schema": "public",
       "table": "account"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "booking_status_history"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "booking_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "booking_status_history"
+    },
+    {
+      "type": "booking_status",
+      "typeSchema": "public",
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "from_status",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "booking_status_history"
+    },
+    {
+      "type": "booking_status",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "to_status",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "booking_status_history"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "changed_by",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "booking_status_history"
+    },
+    {
+      "type": "timestamp",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "changed_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "booking_status_history"
+    },
+    {
+      "type": "timestamp",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "booking_status_history"
     },
     {
       "type": "uuid",
@@ -323,6 +445,19 @@
       "table": "booking"
     },
     {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "reason_for_visit",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "booking"
+    },
+    {
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -331,6 +466,58 @@
       "generated": null,
       "identity": null,
       "name": "consultation_fee",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "booking"
+    },
+    {
+      "type": "timestamp",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "checked_in_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "booking"
+    },
+    {
+      "type": "timestamp",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "cancelled_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "booking"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "cancelled_by",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "booking"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "cancellation_reason",
       "entityType": "columns",
       "schema": "public",
       "table": "booking"
@@ -360,6 +547,97 @@
       "entityType": "columns",
       "schema": "public",
       "table": "booking"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "clinic_hours"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "clinic_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "clinic_hours"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "day_of_week",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "clinic_hours"
+    },
+    {
+      "type": "time",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "opening_time",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "clinic_hours"
+    },
+    {
+      "type": "time",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "closing_time",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "clinic_hours"
+    },
+    {
+      "type": "timestamp",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "clinic_hours"
+    },
+    {
+      "type": "timestamp",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "clinic_hours"
     },
     {
       "type": "uuid",
@@ -414,27 +692,14 @@
       "table": "clinic"
     },
     {
-      "type": "time",
+      "type": "boolean",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": null,
+      "default": "true",
       "generated": null,
       "identity": null,
-      "name": "opening_time",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "clinic"
-    },
-    {
-      "type": "time",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "closing_time",
+      "name": "is_active",
       "entityType": "columns",
       "schema": "public",
       "table": "clinic"
@@ -453,6 +718,19 @@
       "table": "clinic"
     },
     {
+      "type": "timestamp",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "clinic"
+    },
+    {
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -461,6 +739,19 @@
       "generated": null,
       "identity": null,
       "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "doctor"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "user_id",
       "entityType": "columns",
       "schema": "public",
       "table": "doctor"
@@ -479,8 +770,8 @@
       "table": "doctor"
     },
     {
-      "type": "varchar(255)",
-      "typeSchema": null,
+      "type": "specialty",
+      "typeSchema": "public",
       "notNull": true,
       "dimensions": 0,
       "default": null,
@@ -505,14 +796,14 @@
       "table": "doctor"
     },
     {
-      "type": "integer",
+      "type": "boolean",
       "typeSchema": null,
-      "notNull": false,
+      "notNull": true,
       "dimensions": 0,
-      "default": null,
+      "default": "true",
       "generated": null,
       "identity": null,
-      "name": "rating",
+      "name": "is_active",
       "entityType": "columns",
       "schema": "public",
       "table": "doctor"
@@ -526,6 +817,19 @@
       "generated": null,
       "identity": null,
       "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "doctor"
+    },
+    {
+      "type": "timestamp",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
       "entityType": "columns",
       "schema": "public",
       "table": "doctor"
@@ -591,6 +895,19 @@
       "generated": null,
       "identity": null,
       "name": "date_of_birth",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "patient"
+    },
+    {
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "true",
+      "generated": null,
+      "identity": null,
+      "name": "is_active",
       "entityType": "columns",
       "schema": "public",
       "table": "patient"
@@ -713,6 +1030,19 @@
       "table": "schedule"
     },
     {
+      "type": "timestamp",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "schedule"
+    },
+    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -769,7 +1099,7 @@
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": null,
+      "default": "now()",
       "generated": null,
       "identity": null,
       "name": "updated_at",
@@ -890,6 +1220,19 @@
       "generated": null,
       "identity": null,
       "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "slot"
+    },
+    {
+      "type": "timestamp",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
       "entityType": "columns",
       "schema": "public",
       "table": "slot"
@@ -1088,6 +1431,139 @@
       "nameExplicit": true,
       "columns": [
         {
+          "value": "booking_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "bookingStatusHistory_bookingId_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "booking_status_history"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "patient_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "booking_patientId_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "booking"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "status",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "booking_status_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "booking"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "clinic_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "clinic_hours_clinicId_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "clinic_hours"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "specialty",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "doctor_specialty_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "doctor"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "doctor_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "date",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "schedule_doctorId_date_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "schedule"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
           "value": "user_id",
           "isExpression": false,
           "asc": true,
@@ -1104,6 +1580,34 @@
       "entityType": "indexes",
       "schema": "public",
       "table": "session"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "schedule_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "status",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "slot_scheduleId_status_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "slot"
     },
     {
       "nameExplicit": true,
@@ -1146,6 +1650,40 @@
     {
       "nameExplicit": false,
       "columns": [
+        "booking_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "booking",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "booking_status_history_booking_id_booking_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "booking_status_history"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "changed_by"
+      ],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "booking_status_history_changed_by_user_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "booking_status_history"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
         "patient_id"
       ],
       "schemaTo": "public",
@@ -1154,7 +1692,7 @@
         "id"
       ],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "RESTRICT",
       "name": "booking_patient_id_patient_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -1171,11 +1709,62 @@
         "id"
       ],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "RESTRICT",
       "name": "booking_slot_id_slot_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "booking"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "cancelled_by"
+      ],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "booking_cancelled_by_user_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "booking"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "clinic_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "clinic",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "clinic_hours_clinic_id_clinic_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "clinic_hours"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "doctor_user_id_user_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "doctor"
     },
     {
       "nameExplicit": false,
@@ -1277,9 +1866,29 @@
         "id"
       ],
       "nameExplicit": false,
+      "name": "booking_status_history_pkey",
+      "schema": "public",
+      "table": "booking_status_history",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
       "name": "booking_pkey",
       "schema": "public",
       "table": "booking",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "clinic_hours_pkey",
+      "schema": "public",
+      "table": "clinic_hours",
       "entityType": "pks"
     },
     {
@@ -1366,6 +1975,18 @@
       "nameExplicit": true,
       "columns": [
         "clinic_id",
+        "day_of_week"
+      ],
+      "nullsNotDistinct": false,
+      "name": "clinic_hours_clinic_day_unique",
+      "entityType": "uniques",
+      "schema": "public",
+      "table": "clinic_hours"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "clinic_id",
         "doctor_id",
         "date",
         "start_time"
@@ -1408,6 +2029,17 @@
       "name": "booking_slot_id_key",
       "schema": "public",
       "table": "booking",
+      "entityType": "uniques"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "user_id"
+      ],
+      "nullsNotDistinct": false,
+      "name": "doctor_user_id_key",
+      "schema": "public",
+      "table": "doctor",
       "entityType": "uniques"
     },
     {

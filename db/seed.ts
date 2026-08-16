@@ -7,23 +7,27 @@ import { auth } from "../lib/auth";
 
 import {
   bookings,
+  clinicHours,
   clinics,
   doctors,
   patients,
   schedules,
   slots,
+  specialtyEnum,
 } from "./schema";
+
+type Specialty = (typeof specialtyEnum.enumValues)[number];
 
 async function seed() {
   console.log("🌱 Starting seed...");
 
   /*
    * --------------------------------------------------------------------------
-   * Better Auth User
+   * Better Auth Users — Patients
    * --------------------------------------------------------------------------
    */
 
-  const seedUsers = [
+  const seedPatientUsers = [
     {
       name: "Haryo Pratama",
       email: "haryo@mail.com",
@@ -63,7 +67,7 @@ async function seed() {
 
   const seedPatients = [];
 
-  for (const data of seedUsers) {
+  for (const data of seedPatientUsers) {
     let existingUser = await db.query.user.findFirst({
       where: {
         email: {
@@ -121,7 +125,6 @@ async function seed() {
     }
   }
 
-  console.log(`Users: ${seedPatients.length}`);
   console.log(`Patients: ${seedPatients.length}`);
 
   /*
@@ -159,15 +162,48 @@ async function seed() {
     });
 
     if (!clinic) {
+      // `openingTime`/`closingTime` no longer live on `clinics` — only
+      // insert the columns that table actually has.
       const [createdClinic] = await db
         .insert(clinics)
-        .values(data)
+        .values({
+          name: data.name,
+          address: data.address,
+          phone: data.phone,
+        })
         .returning();
 
       clinic = createdClinic;
     }
 
     clinicRows.push(clinic);
+
+    /*
+     * Seed clinic_hours — one row per day of week (0 = Sunday ... 6 =
+     * Saturday), reusing the clinic's opening/closing time for every day.
+     */
+
+    for (let dayOfWeek = 0; dayOfWeek <= 6; dayOfWeek++) {
+      const existingHours = await db.query.clinicHours.findFirst({
+        where: {
+          clinicId: {
+            eq: clinic.id,
+          },
+          dayOfWeek: {
+            eq: dayOfWeek,
+          },
+        },
+      });
+
+      if (!existingHours) {
+        await db.insert(clinicHours).values({
+          clinicId: clinic.id,
+          dayOfWeek,
+          openingTime: data.openingTime,
+          closingTime: data.closingTime,
+        });
+      }
+    }
   }
 
   const clinic1 = clinicRows[0];
@@ -177,66 +213,122 @@ async function seed() {
     throw new Error("Failed to create clinics");
   }
 
+  console.log(`Clinics: ${clinicRows.length}`);
+
   /*
    * --------------------------------------------------------------------------
-   * Doctors
+   * Better Auth Users — Doctors
    * --------------------------------------------------------------------------
    */
 
-  const doctorData = [
+  const seedDoctorUsers: {
+    name: string;
+    email: string;
+    password: string;
+    specialty: Specialty;
+    experienceYears: number;
+  }[] = [
     {
       name: "dr. Budi Santoso",
-      specialty: "General Practitioner",
+      email: "budi.santoso@cliniccare.com",
+      password: "password123",
+      specialty: "GENERAL_PRACTICE",
       experienceYears: 8,
-      rating: 49,
     },
     {
       name: "dr. Sarah Wijaya",
-      specialty: "Pediatrician",
+      email: "sarah.wijaya@cliniccare.com",
+      password: "password123",
+      specialty: "PEDIATRICS",
       experienceYears: 10,
-      rating: 49,
     },
     {
       name: "drg. Andi Pratama",
-      specialty: "Dentist",
+      email: "andi.pratama@cliniccare.com",
+      password: "password123",
+      specialty: "DENTISTRY",
       experienceYears: 7,
-      rating: 48,
     },
     {
       name: "dr. Maya Putri",
-      specialty: "General Practitioner",
+      email: "maya.putri@cliniccare.com",
+      password: "password123",
+      specialty: "GENERAL_PRACTICE",
       experienceYears: 6,
-      rating: 47,
     },
   ];
 
   const doctorRows = [];
 
-  for (const data of doctorData) {
+  for (const data of seedDoctorUsers) {
+    let existingUser = await db.query.user.findFirst({
+      where: {
+        email: {
+          eq: data.email,
+        },
+      },
+    });
+
+    if (!existingUser) {
+      const result = await auth.api.signUpEmail({
+        body: {
+          name: data.name,
+          email: data.email,
+          password: data.password,
+        },
+      });
+
+      if (!result?.user) {
+        throw new Error(
+          `Failed to create user: ${data.email}`,
+        );
+      }
+
+      existingUser = { ...result.user, image: null };
+    }
+
+    // `doctors.userId` is unique, so this is the right dedup key —
+    // matching on `name` (as the original code did) breaks the moment
+    // two doctors share a display name.
     let doctor = await db.query.doctors.findFirst({
       where: {
-        name: {
-          eq: data.name,
+        userId: {
+          eq: existingUser.id,
         },
       },
     });
 
     if (!doctor) {
+      // `rating` no longer exists on `doctors`; `specialty` must be one
+      // of the fixed enum values rather than free text.
       const [createdDoctor] = await db
         .insert(doctors)
-        .values(data)
+        .values({
+          userId: existingUser.id,
+          name: data.name,
+          specialty: data.specialty,
+          experienceYears: data.experienceYears,
+        })
         .returning();
 
       doctor = createdDoctor;
     }
 
-    doctorRows.push(doctor);
+    if (doctor) {
+      doctorRows.push(doctor);
+    }
   }
 
   const doctor1 = doctorRows[0];
   const doctor2 = doctorRows[1];
   const doctor3 = doctorRows[2];
   const doctor4 = doctorRows[3];
+
+  if (!doctor1 || !doctor2 || !doctor3 || !doctor4) {
+    throw new Error("Failed to create doctors");
+  }
+
+  console.log(`Doctors: ${doctorRows.length}`);
 
   /*
    * --------------------------------------------------------------------------
@@ -285,10 +377,22 @@ async function seed() {
   const insertedSchedules = [];
 
   for (const data of scheduleData) {
+    // Dedup on the same columns as `schedule_clinic_doctor_date_start_unique`
+    // — matching on `date` alone (as before) collapses every schedule that
+    // shares a date, even across different doctors/clinics.
     let schedule = await db.query.schedules.findFirst({
       where: {
+        clinicId: {
+          eq: data.clinicId,
+        },
+        doctorId: {
+          eq: data.doctorId,
+        },
         date: {
           eq: data.date,
+        },
+        startTime: {
+          eq: data.startTime,
         },
       },
     });
@@ -304,6 +408,8 @@ async function seed() {
 
     insertedSchedules.push(schedule);
   }
+
+  console.log(`Schedules: ${insertedSchedules.length}`);
 
   /*
    * --------------------------------------------------------------------------
@@ -353,11 +459,23 @@ async function seed() {
     insertedSlots.push(...createdSlots);
   }
 
+  console.log(`Slots: ${insertedSlots.length}`);
+
   /*
    * --------------------------------------------------------------------------
    * Sample Booking
    * --------------------------------------------------------------------------
    */
+
+  const bookingCode = "CLN-20260817-000001";
+
+  const existingBooking = await db.query.bookings.findFirst({
+    where: {
+      bookingCode: {
+        eq: bookingCode,
+      },
+    },
+  });
 
   const patient = seedPatients[0];
 
@@ -367,7 +485,7 @@ async function seed() {
       slot.status === "AVAILABLE",
   );
 
-  if (patient && slot) {
+  if (!existingBooking && patient && slot) {
     await db
       .update(slots)
       .set({
@@ -375,20 +493,15 @@ async function seed() {
       })
       .where(eq(slots.id, slot.id));
 
-    await db
-      .insert(bookings)
-      .values({
-        bookingCode: "CLN-20260817-000001",
-        patientId: patient.id,
-        slotId: slot.id,
-        status: "CONFIRMED",
-        consultationFee: 150000,
-      })
-      .onConflictDoNothing();
+    await db.insert(bookings).values({
+      bookingCode,
+      patientId: patient.id,
+      slotId: slot.id,
+      status: "CONFIRMED",
+      consultationFee: 150000,
+    });
 
-    console.log(
-      `Booking created: CLN-20260817-000001`,
-    );
+    console.log(`Booking created: ${bookingCode}`);
   }
 
   /*
@@ -398,7 +511,6 @@ async function seed() {
    */
 
   console.log("✅ Seed completed");
-  console.log(`Users: ${seedPatients.length}`);
   console.log(`Patients: ${seedPatients.length}`);
   console.log(`Clinics: ${clinicRows.length}`);
   console.log(`Doctors: ${doctorRows.length}`);

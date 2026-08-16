@@ -14,6 +14,23 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.user.id,
       to: r.patients.userId,
     }),
+
+    doctor: r.one.doctors({
+      from: r.user.id,
+      to: r.doctors.userId,
+    }),
+
+    // Bookings this user cancelled (staff/patient acting via cancelledBy)
+    cancelledBookings: r.many.bookings({
+      from: r.user.id,
+      to: r.bookings.cancelledBy,
+    }),
+
+    // Status-history rows this user triggered
+    bookingStatusChanges: r.many.bookingStatusHistory({
+      from: r.user.id,
+      to: r.bookingStatusHistory.changedBy,
+    }),
   },
 
   session: {
@@ -36,9 +53,26 @@ export const relations = defineRelations(schema, (r) => ({
 
   clinics: {
     schedules: r.many.schedules(),
+    clinicHours: r.many.clinicHours(),
   },
 
+  clinicHours: {
+    clinic: r.one.clinics({
+      from: r.clinicHours.clinicId,
+      to: r.clinics.id,
+    }),
+  },
+
+  /* ---------------------------------------------------------------------- */
+  /* Doctor                                                                 */
+  /* ---------------------------------------------------------------------- */
+
   doctors: {
+    user: r.one.user({
+      from: r.doctors.userId,
+      to: r.user.id,
+    }),
+
     schedules: r.many.schedules(),
   },
 
@@ -94,6 +128,25 @@ export const relations = defineRelations(schema, (r) => ({
     slot: r.one.slots({
       from: r.bookings.slotId,
       to: r.slots.id,
+    }),
+
+    cancelledByUser: r.one.user({
+      from: r.bookings.cancelledBy,
+      to: r.user.id,
+    }),
+
+    statusHistory: r.many.bookingStatusHistory(),
+  },
+
+  bookingStatusHistory: {
+    booking: r.one.bookings({
+      from: r.bookingStatusHistory.bookingId,
+      to: r.bookings.id,
+    }),
+
+    changedByUser: r.one.user({
+      from: r.bookingStatusHistory.changedBy,
+      to: r.user.id,
     }),
   },
 }));
