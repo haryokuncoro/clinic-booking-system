@@ -9,35 +9,24 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Field, FieldGroup } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import ClinicForm from "./form"
 
 export function AddClinic() {
   return (
     <Dialog>
-      <form>
+     
         <DialogTrigger asChild>
           <Button>Add Clinic</Button>
         </DialogTrigger>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="w-full sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Edit profile</DialogTitle>
+            <DialogTitle>Add Clinic</DialogTitle>
             <DialogDescription>
-              Make changes to your profile here. Click save when you&apos;re
+              Fill out the form to add a new clinic. Click save when you&apos;re
               done.
             </DialogDescription>
           </DialogHeader>
-          <FieldGroup>
-            <Field>
-              <Label htmlFor="name-1">Name</Label>
-              <Input id="name-1" name="name" defaultValue="Pedro Duarte" />
-            </Field>
-            <Field>
-              <Label htmlFor="username-1">Username</Label>
-              <Input id="username-1" name="username" defaultValue="@peduarte" />
-            </Field>
-          </FieldGroup>
+          <ClinicForm />
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Cancel</Button>
@@ -45,7 +34,7 @@ export function AddClinic() {
             <Button type="submit">Save changes</Button>
           </DialogFooter>
         </DialogContent>
-      </form>
+      
     </Dialog>
   )
 }
