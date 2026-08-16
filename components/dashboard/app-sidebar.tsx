@@ -3,8 +3,6 @@
 import * as React from "react"
 
 import { NavMain } from "@/components/dashboard/nav-main"
-import { NavProjects } from "@/components/dashboard/nav-projects"
-import { NavSecondary } from "@/components/dashboard/nav-secondary"
 import { NavUser } from "@/components/dashboard/nav-user"
 import {
   Sidebar,
@@ -15,7 +13,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { TerminalSquareIcon, BotIcon, BookOpenIcon, Settings2Icon, LifeBuoyIcon, SendIcon, FrameIcon, PieChartIcon, MapIcon, TerminalIcon } from "lucide-react"
+import { TerminalSquareIcon, Settings2Icon, TerminalIcon, UserIcon } from "lucide-react"
 
 const data = {
   user: {
@@ -25,7 +23,7 @@ const data = {
   },
   navMain: [
     {
-      title: "Playground",
+      title: "Booking",
       url: "#",
       icon: (
         <TerminalSquareIcon
@@ -34,65 +32,49 @@ const data = {
       isActive: true,
       items: [
         {
-          title: "History",
+          title: "Manage Bookings",
           url: "#",
         },
         {
-          title: "Starred",
+          title: "Booking History",
           url: "#",
         },
         {
-          title: "Settings",
+          title: "Schedules",
           url: "#",
         },
       ],
     },
     {
-      title: "Models",
+      title: "Doctors",
       url: "#",
       icon: (
-        <BotIcon
+        <UserIcon
         />
       ),
+      isActive: true,
       items: [
         {
-          title: "Genesis",
+          title: "Manage Doctors",
           url: "#",
-        },
-        {
-          title: "Explorer",
-          url: "#",
-        },
-        {
-          title: "Quantum",
-          url: "#",
-        },
+        }
+        
       ],
     },
     {
-      title: "Documentation",
+      title: "Patients",
       url: "#",
       icon: (
-        <BookOpenIcon
+        <UserIcon
         />
       ),
+      isActive: true,
       items: [
         {
-          title: "Introduction",
+          title: "Manage Patients",
           url: "#",
         },
-        {
-          title: "Get Started",
-          url: "#",
-        },
-        {
-          title: "Tutorials",
-          url: "#",
-        },
-        {
-          title: "Changelog",
-          url: "#",
-        },
+        
       ],
     },
     {
@@ -108,64 +90,12 @@ const data = {
           url: "#",
         },
         {
-          title: "Team",
+          title: "Update Profile",
           url: "#",
-        },
-        {
-          title: "Billing",
-          url: "#",
-        },
-        {
-          title: "Limits",
-          url: "#",
-        },
+        }
       ],
     },
-  ],
-  navSecondary: [
-    {
-      title: "Support",
-      url: "#",
-      icon: (
-        <LifeBuoyIcon
-        />
-      ),
-    },
-    {
-      title: "Feedback",
-      url: "#",
-      icon: (
-        <SendIcon
-        />
-      ),
-    },
-  ],
-  projects: [
-    {
-      name: "Design Engineering",
-      url: "#",
-      icon: (
-        <FrameIcon
-        />
-      ),
-    },
-    {
-      name: "Sales & Marketing",
-      url: "#",
-      icon: (
-        <PieChartIcon
-        />
-      ),
-    },
-    {
-      name: "Travel",
-      url: "#",
-      icon: (
-        <MapIcon
-        />
-      ),
-    },
-  ],
+  ]
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
@@ -190,8 +120,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={data.navMain} />
-        <NavProjects projects={data.projects} />
-        <NavSecondary items={data.navSecondary} className="mt-auto" />
+        
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={data.user} />
