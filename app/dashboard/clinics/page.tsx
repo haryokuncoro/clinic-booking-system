@@ -14,8 +14,13 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
+import { getAllClinics } from "@/lib/actions/clinic-actions"
 
-export default function ClinicsPage() {
+export default async function ClinicsPage() {
+  const clinics = await getAllClinics({
+    page: 1,
+    limit: 10,
+  })
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -43,8 +48,7 @@ export default function ClinicsPage() {
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-          
-          <ClinicsHome />
+          <ClinicsHome clinics={clinics} />
         </div>
       </SidebarInset>
     </SidebarProvider>

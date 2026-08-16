@@ -180,45 +180,9 @@ export const clinics = pgTable("clinic", {
     .notNull(),
 });
 
-// Per-day opening hours instead of a single global open/close time,
-// so clinics can vary hours by day.
-export const clinicHours = pgTable(
-  "clinic_hours",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
+export type SelectClinic = typeof clinics.$inferSelect;
+export type InsertClinic = typeof clinics.$inferInsert;
 
-    clinicId: uuid("clinic_id")
-      .notNull()
-      .references(() => clinics.id, {
-        onDelete: "cascade",
-      }),
-
-    // 0 = Sunday ... 6 = Saturday
-    dayOfWeek: integer("day_of_week").notNull(),
-
-    openingTime: time("opening_time").notNull(),
-
-    closingTime: time("closing_time").notNull(),
-
-    createdAt: timestamp("created_at")
-      .defaultNow()
-      .notNull(),
-
-    updatedAt: timestamp("updated_at")
-      .defaultNow()
-      .$onUpdate(() => new Date())
-      .notNull(),
-  },
-  (table) => [
-    unique("clinic_hours_clinic_day_unique").on(
-      table.clinicId,
-      table.dayOfWeek,
-    ),
-    index("clinic_hours_clinicId_idx").on(
-      table.clinicId,
-    ),
-  ],
-);
 
 /* -------------------------------------------------------------------------- */
 /* Doctor                                                                     */
@@ -255,12 +219,12 @@ export const doctors = pgTable(
     name: varchar("name", {
       length: 255,
     }).notNull(),
+    
+    phone: varchar("phone", {
+      length: 50,
+    }),
 
     specialty: specialtyEnum("specialty").notNull(),
-
-    experienceYears: integer(
-      "experience_years",
-    ).notNull(),
 
     isActive: boolean("is_active")
       .default(true)
@@ -281,6 +245,9 @@ export const doctors = pgTable(
     ),
   ],
 );
+
+export type SelectDoctor = typeof doctors.$inferSelect;
+export type InsertDoctor = typeof doctors.$inferInsert;
 
 /* -------------------------------------------------------------------------- */
 /* Schedule                                                                   */
@@ -303,11 +270,16 @@ export const schedules = pgTable(
         onDelete: "cascade",
       }),
 
-    date: date("date").notNull(),
+    // 0 = Sunday ... 6 = Saturday
+    dayOfWeek: integer("day_of_week").notNull(),
 
     startTime: time("start_time").notNull(),
 
     endTime: time("end_time").notNull(),
+
+    validFrom: date("valid_from").notNull(),
+
+    validUntil: date("valid_until").notNull(),
 
     createdAt: timestamp("created_at")
       .defaultNow()
@@ -319,37 +291,27 @@ export const schedules = pgTable(
       .notNull(),
   },
   (table) => [
-    unique(
-      "schedule_clinic_doctor_date_start_unique",
-    ).on(
-      table.clinicId,
-      table.doctorId,
-      table.date,
-      table.startTime,
-    ),
-    // Doctor's calendar view: "give me this doctor's schedule for date X"
-    index("schedule_doctorId_date_idx").on(
-      table.doctorId,
-      table.date,
+    index("schedule_doctorId_idx").on(table.doctorId),
+
+    index("schedule_clinicId_idx").on(table.clinicId),
+
+    index("schedule_dayOfWeek_idx").on(table.dayOfWeek),
+
+    index("schedule_validity_idx").on(
+      table.validFrom,
+      table.validUntil,
     ),
   ],
 );
+
+export type SelectSchedule = typeof schedules.$inferSelect;
+export type InsertSchedule = typeof schedules.$inferInsert;
 
 /* -------------------------------------------------------------------------- */
 /* Slot                                                                       */
 /* -------------------------------------------------------------------------- */
 
-// NOTE ON SLOT/BOOKING SYNC:
-// `status` here is the fast-read source of truth for "can this slot be
-// booked right now", but it must only ever be changed inside the same
-// transaction that inserts/cancels the corresponding `booking` row:
-//   1. SELECT ... FOR UPDATE the slot
-//   2. verify status = 'AVAILABLE'
-//   3. INSERT booking + UPDATE slot.status = 'BOOKED'
-//   commit together (and the reverse on cancellation, resetting to
-//   'AVAILABLE'). Never update slot.status from application code without
-//   also writing/removing the booking row in the same transaction.
-// 'BLOCKED' is reserved for manual admin holds with no booking attached.
+
 export const slotStatusEnum = pgEnum("slot_status", [
   "AVAILABLE",
   "BOOKED",
@@ -366,6 +328,11 @@ export const slots = pgTable(
       .references(() => schedules.id, {
         onDelete: "cascade",
       }),
+
+    // Concrete calendar date.
+    // The schedule defines "Monday",
+    // while the slot defines "Monday, August 17 2026".
+    date: date("date").notNull(),
 
     startTime: time("start_time").notNull(),
 
@@ -385,19 +352,24 @@ export const slots = pgTable(
       .notNull(),
   },
   (table) => [
-    unique(
-      "slot_schedule_start_unique",
-    ).on(
+    unique("slot_schedule_date_start_unique").on(
       table.scheduleId,
+      table.date,
       table.startTime,
     ),
-    // "find available slots for this schedule" is the hottest read path
-    index("slot_scheduleId_status_idx").on(
+
+    index("slot_schedule_date_status_idx").on(
       table.scheduleId,
+      table.date,
       table.status,
     ),
+
+    index("slot_date_idx").on(table.date),
   ],
 );
+
+export type SelectSlot = typeof slots.$inferSelect;
+export type InsertSlot = typeof slots.$inferInsert;
 
 /* -------------------------------------------------------------------------- */
 /* Patient                                                                    */
@@ -436,6 +408,9 @@ export const patients = pgTable("patient", {
     .$onUpdate(() => new Date())
     .notNull(),
 });
+
+export type SelectPatient = typeof patients.$inferSelect;
+export type InsertPatient = typeof patients.$inferInsert;
 
 /* -------------------------------------------------------------------------- */
 /* Booking                                                                    */
@@ -519,43 +494,6 @@ export const bookings = pgTable(
   ],
 );
 
-// Full audit trail of every status transition, independent of the
-// convenience timestamps (checkedInAt/cancelledAt) on `booking` itself.
-export const bookingStatusHistory = pgTable(
-  "booking_status_history",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
+export type SelectBooking = typeof bookings.$inferSelect;
+export type InsertBooking = typeof bookings.$inferInsert;
 
-    bookingId: uuid("booking_id")
-      .notNull()
-      .references(() => bookings.id, {
-        onDelete: "cascade",
-      }),
-
-    fromStatus: bookingStatusEnum("from_status"),
-
-    toStatus: bookingStatusEnum(
-      "to_status",
-    ).notNull(),
-
-    changedBy: text("changed_by").references(
-      () => user.id,
-    ),
-
-    changedAt: timestamp("changed_at")
-      .defaultNow()
-      .notNull(),
-
-    // History rows are append-only and never modified after insert, but
-    // kept for schema consistency across all tables.
-    updatedAt: timestamp("updated_at")
-      .defaultNow()
-      .$onUpdate(() => new Date())
-      .notNull(),
-  },
-  (table) => [
-    index("bookingStatusHistory_bookingId_idx").on(
-      table.bookingId,
-    ),
-  ],
-);

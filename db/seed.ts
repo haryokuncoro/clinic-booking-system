@@ -1,549 +1,465 @@
-import "dotenv/config";
-
-import { eq } from "drizzle-orm";
-
-import { db } from "./index";
-import { auth } from "../lib/auth";
-
+import { auth } from "@/lib/auth";
+import { db } from "@/db";
 import {
-  bookings,
-  clinicHours,
   clinics,
   doctors,
-  patients,
   schedules,
   slots,
-  specialtyEnum,
-} from "./schema";
+  patients,
+  bookings,
+} from "@/db/schema";
+import { inArray } from "drizzle-orm";
 
-type Specialty = (typeof specialtyEnum.enumValues)[number];
+
+/* -------------------------------------------------------------------------- */
+/* Helpers                                                                    */
+/* -------------------------------------------------------------------------- */
+
+async function createAuthUser(
+  name: string,
+  email: string,
+  password: string,
+) {
+  const result = await auth.api.signUpEmail({
+    body: {
+      name,
+      email,
+      password,
+    },
+  });
+
+  if (!result.user) {
+    throw new Error(`Failed to create user: ${email}`);
+  }
+
+  return result.user;
+}
+
+
+function generateTimeSlots(
+  startTime: string,
+  endTime: string,
+  durationMinutes: number,
+) {
+  const [startHour, startMinute] = startTime
+    .split(":")
+    .map(Number);
+
+  const [endHour, endMinute] = endTime
+    .split(":")
+    .map(Number);
+
+  const result = [];
+
+  let current =
+    startHour * 60 + startMinute;
+
+  const end =
+    endHour * 60 + endMinute;
+
+  while (current + durationMinutes <= end) {
+    const slotStart = current;
+    const slotEnd =
+      current + durationMinutes;
+
+    result.push({
+      startTime: `${String(
+        Math.floor(slotStart / 60),
+      ).padStart(2, "0")}:${String(
+        slotStart % 60,
+      ).padStart(2, "0")}:00`,
+
+      endTime: `${String(
+        Math.floor(slotEnd / 60),
+      ).padStart(2, "0")}:${String(
+        slotEnd % 60,
+      ).padStart(2, "0")}:00`,
+    });
+
+    current += durationMinutes;
+  }
+
+  return result;
+}
+
+
+function getDatesInRange(
+  from: string,
+  until: string,
+) {
+  const dates: string[] = [];
+
+  const current = new Date(`${from}T00:00:00`);
+  const end = new Date(`${until}T00:00:00`);
+
+  while (current <= end) {
+    dates.push(
+      current.toISOString().slice(0, 10),
+    );
+
+    current.setDate(
+      current.getDate() + 1,
+    );
+  }
+
+  return dates;
+}
 
 async function seed() {
   console.log("🌱 Starting seed...");
 
-  /*
-   * --------------------------------------------------------------------------
-   * Better Auth Users — Patients
-   * --------------------------------------------------------------------------
-   */
+  /* ------------------------------------------------------------------------ */
+  /* 1. Better Auth users                                                     */
+  /* ------------------------------------------------------------------------ */
 
-  const seedPatientUsers = [
+  const doctorUsersData = [
+    {
+      name: "Dr. Budi Santoso",
+      email: "budi.doctor@example.com",
+      password: "Password123!",
+      specialty: "GENERAL_PRACTICE" as const,
+      experienceYears: 8,
+    },
+    {
+      name: "Dr. Siti Rahma",
+      email: "siti.doctor@example.com",
+      password: "Password123!",
+      specialty: "PEDIATRICS" as const,
+      experienceYears: 6,
+    },
+    {
+      name: "Dr. Andi Wijaya",
+      email: "andi.doctor@example.com",
+      password: "Password123!",
+      specialty: "DERMATOLOGY" as const,
+      experienceYears: 10,
+    },
+  ];
+
+  const doctorUsers = [];
+
+  for (const data of doctorUsersData) {
+    const user = await createAuthUser(
+      data.name,
+      data.email,
+      data.password,
+    );
+
+    doctorUsers.push({
+      user,
+      specialty: data.specialty,
+      experienceYears: data.experienceYears,
+    });
+  }
+
+
+  const patientUsersData = [
     {
       name: "Haryo Pratama",
-      email: "haryo@mail.com",
-      password: "password123",
-      phone: "+628123456789",
+      email: "haryo.patient@example.com",
+      password: "Password123!",
+      phone: "081234567890",
       dateOfBirth: "1993-05-12",
     },
     {
-      name: "Andi Wijaya",
-      email: "andi@mail.com",
-      password: "password123",
-      phone: "+628123456780",
-      dateOfBirth: "1990-08-21",
+      name: "Andi Setiawan",
+      email: "andi.patient@example.com",
+      password: "Password123!",
+      phone: "081234567891",
+      dateOfBirth: "1988-11-20",
     },
     {
-      name: "Siti Rahma",
-      email: "siti@mail.com",
-      password: "password123",
-      phone: "+628123456781",
-      dateOfBirth: "1988-03-14",
-    },
-    {
-      name: "Dewi Lestari",
-      email: "dewi@mail.com",
-      password: "password123",
-      phone: "+628123456782",
-      dateOfBirth: "1995-11-02",
-    },
-    {
-      name: "Rizky Maulana",
-      email: "rizky@mail.com",
-      password: "password123",
-      phone: "+628123456783",
-      dateOfBirth: "1985-07-19",
+      name: "Rina Wulandari",
+      email: "rina.patient@example.com",
+      password: "Password123!",
+      phone: "081234567892",
+      dateOfBirth: "1995-03-15",
     },
   ];
 
-  const seedPatients = [];
+  const patientUsers = [];
 
-  for (const data of seedPatientUsers) {
-    let existingUser = await db.query.user.findFirst({
-      where: {
-        email: {
-          eq: data.email,
-        },
-      },
+  for (const data of patientUsersData) {
+    const user = await createAuthUser(
+      data.name,
+      data.email,
+      data.password,
+    );
+
+    patientUsers.push({
+      user,
+      phone: data.phone,
+      dateOfBirth: data.dateOfBirth,
     });
-
-    if (!existingUser) {
-      const result = await auth.api.signUpEmail({
-        body: {
-          name: data.name,
-          email: data.email,
-          password: data.password,
-        },
-      });
-
-      if (!result?.user) {
-        throw new Error(
-          `Failed to create user: ${data.email}`,
-        );
-      }
-
-      existingUser = { ...result.user, image: null };
-    }
-
-    /*
-     * Create patient profile if it doesn't exist.
-     */
-
-    let patient = await db.query.patients.findFirst({
-      where: {
-        userId: {
-          eq: existingUser.id,
-        },
-      },
-    });
-
-    if (!patient) {
-      const [createdPatient] = await db
-        .insert(patients)
-        .values({
-          userId: existingUser.id,
-          name: data.name,
-          phone: data.phone,
-          dateOfBirth: data.dateOfBirth,
-        })
-        .returning();
-
-      patient = createdPatient;
-    }
-
-    if (patient) {
-      seedPatients.push(patient);
-    }
   }
 
-  console.log(`Patients: ${seedPatients.length}`);
 
-  /*
-   * --------------------------------------------------------------------------
-   * Clinics
-   * --------------------------------------------------------------------------
-   */
+  /* ------------------------------------------------------------------------ */
+  /* 2. Clinics                                                               */
+  /* ------------------------------------------------------------------------ */
 
   const clinicData = [
     {
-      name: "ClinicCare Jakarta",
-      address: "Jl. Sudirman No. 123, Jakarta",
-      phone: "+62 21 1234 5678",
-      openingTime: "08:00",
-      closingTime: "20:00",
+      name: "Klinik Sehat Sentosa",
+      address:
+        "Jl. Ahmad Yani No. 10, Pekalongan",
+      phone: "0285-123456",
     },
     {
-      name: "ClinicCare South Jakarta",
-      address: "Jl. Kemang Raya No. 45, Jakarta",
-      phone: "+62 21 8765 4321",
-      openingTime: "08:00",
-      closingTime: "18:00",
+      name: "Klinik Medika Utama",
+      address:
+        "Jl. Dr. Sutomo No. 25, Pekalongan",
+      phone: "0285-654321",
     },
   ];
 
-  const clinicRows = [];
+  const insertedClinics = await db
+    .insert(clinics)
+    .values(clinicData)
+    .returning();
 
-  for (const data of clinicData) {
-    let clinic = await db.query.clinics.findFirst({
-      where: {
-        name: {
-          eq: data.name,
-        },
-      },
-    });
 
-    if (!clinic) {
-      // `openingTime`/`closingTime` no longer live on `clinics` — only
-      // insert the columns that table actually has.
-      const [createdClinic] = await db
-        .insert(clinics)
-        .values({
-          name: data.name,
-          address: data.address,
-          phone: data.phone,
-        })
-        .returning();
+  /* ------------------------------------------------------------------------ */
+  /* 3. Doctors                                                               */
+  /* ------------------------------------------------------------------------ */
 
-      clinic = createdClinic;
-    }
+  const insertedDoctors = await db
+    .insert(doctors)
+    .values(
+      doctorUsers.map(
+        ({
+          user,
+          specialty,
+          experienceYears,
+        }) => ({
+          userId: user.id,
+          name: user.name,
+          specialty,
+          experienceYears,
+        }),
+      ),
+    )
+    .returning();
 
-    clinicRows.push(clinic);
 
-    /*
-     * Seed clinic_hours — one row per day of week (0 = Sunday ... 6 =
-     * Saturday), reusing the clinic's opening/closing time for every day.
-     */
+  /* ------------------------------------------------------------------------ */
+  /* 4. Patients                                                              */
+  /* ------------------------------------------------------------------------ */
 
-    for (let dayOfWeek = 0; dayOfWeek <= 6; dayOfWeek++) {
-      const existingHours = await db.query.clinicHours.findFirst({
-        where: {
-          clinicId: {
-            eq: clinic.id,
-          },
-          dayOfWeek: {
-            eq: dayOfWeek,
-          },
-        },
-      });
+  const insertedPatients = await db
+    .insert(patients)
+    .values(
+      patientUsers.map(
+        ({
+          user,
+          phone,
+          dateOfBirth,
+        }) => ({
+          userId: user.id,
+          name: user.name,
+          phone,
+          dateOfBirth,
+        }),
+      ),
+    )
+    .returning();
 
-      if (!existingHours) {
-        await db.insert(clinicHours).values({
-          clinicId: clinic.id,
-          dayOfWeek,
-          openingTime: data.openingTime,
-          closingTime: data.closingTime,
+
+  /* ------------------------------------------------------------------------ */
+  /* 5. Recurring schedules                                                   */
+  /* ------------------------------------------------------------------------ */
+
+  const scheduleData = [
+    {
+      clinicIndex: 0,
+      doctorIndex: 0,
+      dayOfWeek: 1, // Monday
+      startTime: "09:00:00",
+      endTime: "12:00:00",
+    },
+    {
+      clinicIndex: 0,
+      doctorIndex: 1,
+      dayOfWeek: 2, // Tuesday
+      startTime: "13:00:00",
+      endTime: "16:00:00",
+    },
+    {
+      clinicIndex: 1,
+      doctorIndex: 2,
+      dayOfWeek: 3, // Wednesday
+      startTime: "09:00:00",
+      endTime: "12:00:00",
+    },
+  ];
+
+  const validFrom = "2026-08-01";
+  const validUntil = "2026-12-31";
+
+  const insertedSchedules = await db
+    .insert(schedules)
+    .values(
+      scheduleData.map((schedule) => ({
+        clinicId:
+          insertedClinics[schedule.clinicIndex].id,
+
+        doctorId:
+          insertedDoctors[schedule.doctorIndex].id,
+
+        dayOfWeek: schedule.dayOfWeek,
+
+        startTime: schedule.startTime,
+
+        endTime: schedule.endTime,
+
+        validFrom,
+
+        validUntil,
+      })),
+    )
+    .returning();
+
+
+  /* ------------------------------------------------------------------------ */
+  /* 6. Generate slots for the next 30 days                                  */
+  /* ------------------------------------------------------------------------ */
+
+  const today = new Date("2026-08-16T00:00:00");
+
+  const slotUntil = new Date(today);
+
+  slotUntil.setDate(
+    slotUntil.getDate() + 30,
+  );
+
+  const dates = getDatesInRange(
+    today.toISOString().slice(0, 10),
+    slotUntil.toISOString().slice(0, 10),
+  );
+
+  const slotData = [];
+
+  for (const schedule of insertedSchedules) {
+    const timeSlots = generateTimeSlots(
+      schedule.startTime,
+      schedule.endTime,
+      30,
+    );
+
+    for (const date of dates) {
+      const dateObject = new Date(
+        `${date}T00:00:00`,
+      );
+
+      const dayOfWeek =
+        dateObject.getDay();
+
+      if (
+        dayOfWeek !== schedule.dayOfWeek
+      ) {
+        continue;
+      }
+
+      if (
+        date < schedule.validFrom ||
+        date > schedule.validUntil
+      ) {
+        continue;
+      }
+
+      for (const timeSlot of timeSlots) {
+        slotData.push({
+          scheduleId: schedule.id,
+          date,
+          startTime: timeSlot.startTime,
+          endTime: timeSlot.endTime,
+          status: "AVAILABLE" as const,
         });
       }
     }
   }
 
-  const clinic1 = clinicRows[0];
-  const clinic2 = clinicRows[1];
+  const insertedSlots = await db
+    .insert(slots)
+    .values(slotData)
+    .returning();
 
-  if (!clinic1 || !clinic2) {
-    throw new Error("Failed to create clinics");
-  }
 
-  console.log(`Clinics: ${clinicRows.length}`);
+  /* ------------------------------------------------------------------------ */
+  /* 7. Create bookings                                                       */
+  /* ------------------------------------------------------------------------ */
 
-  /*
-   * --------------------------------------------------------------------------
-   * Better Auth Users — Doctors
-   * --------------------------------------------------------------------------
-   */
-
-  const seedDoctorUsers: {
-    name: string;
-    email: string;
-    password: string;
-    specialty: Specialty;
-    experienceYears: number;
-  }[] = [
-    {
-      name: "dr. Budi Santoso",
-      email: "budi.santoso@cliniccare.com",
-      password: "password123",
-      specialty: "GENERAL_PRACTICE",
-      experienceYears: 8,
-    },
-    {
-      name: "dr. Sarah Wijaya",
-      email: "sarah.wijaya@cliniccare.com",
-      password: "password123",
-      specialty: "PEDIATRICS",
-      experienceYears: 10,
-    },
-    {
-      name: "drg. Andi Pratama",
-      email: "andi.pratama@cliniccare.com",
-      password: "password123",
-      specialty: "DENTISTRY",
-      experienceYears: 7,
-    },
-    {
-      name: "dr. Maya Putri",
-      email: "maya.putri@cliniccare.com",
-      password: "password123",
-      specialty: "GENERAL_PRACTICE",
-      experienceYears: 6,
-    },
-  ];
-
-  const doctorRows = [];
-
-  for (const data of seedDoctorUsers) {
-    let existingUser = await db.query.user.findFirst({
-      where: {
-        email: {
-          eq: data.email,
-        },
-      },
-    });
-
-    if (!existingUser) {
-      const result = await auth.api.signUpEmail({
-        body: {
-          name: data.name,
-          email: data.email,
-          password: data.password,
-        },
-      });
-
-      if (!result?.user) {
-        throw new Error(
-          `Failed to create user: ${data.email}`,
-        );
-      }
-
-      existingUser = { ...result.user, image: null };
-    }
-
-    // `doctors.userId` is unique, so this is the right dedup key —
-    // matching on `name` (as the original code did) breaks the moment
-    // two doctors share a display name.
-    let doctor = await db.query.doctors.findFirst({
-      where: {
-        userId: {
-          eq: existingUser.id,
-        },
-      },
-    });
-
-    if (!doctor) {
-      // `rating` no longer exists on `doctors`; `specialty` must be one
-      // of the fixed enum values rather than free text.
-      const [createdDoctor] = await db
-        .insert(doctors)
-        .values({
-          userId: existingUser.id,
-          name: data.name,
-          specialty: data.specialty,
-          experienceYears: data.experienceYears,
-        })
-        .returning();
-
-      doctor = createdDoctor;
-    }
-
-    if (doctor) {
-      doctorRows.push(doctor);
-    }
-  }
-
-  const doctor1 = doctorRows[0];
-  const doctor2 = doctorRows[1];
-  const doctor3 = doctorRows[2];
-  const doctor4 = doctorRows[3];
-
-  if (!doctor1 || !doctor2 || !doctor3 || !doctor4) {
-    throw new Error("Failed to create doctors");
-  }
-
-  console.log(`Doctors: ${doctorRows.length}`);
-
-  /*
-   * --------------------------------------------------------------------------
-   * Schedules
-   * --------------------------------------------------------------------------
-   */
-
-  const scheduleData = [
-    {
-      clinicId: clinic1.id,
-      doctorId: doctor1.id,
-      date: "2026-08-17",
-      startTime: "08:00",
-      endTime: "12:00",
-    },
-    {
-      clinicId: clinic1.id,
-      doctorId: doctor2.id,
-      date: "2026-08-17",
-      startTime: "09:00",
-      endTime: "13:00",
-    },
-    {
-      clinicId: clinic1.id,
-      doctorId: doctor3.id,
-      date: "2026-08-18",
-      startTime: "09:00",
-      endTime: "13:00",
-    },
-    {
-      clinicId: clinic2.id,
-      doctorId: doctor4.id,
-      date: "2026-08-17",
-      startTime: "08:00",
-      endTime: "12:00",
-    },
-    {
-      clinicId: clinic2.id,
-      doctorId: doctor1.id,
-      date: "2026-08-18",
-      startTime: "13:00",
-      endTime: "17:00",
-    },
-  ];
-
-  const insertedSchedules = [];
-
-  for (const data of scheduleData) {
-    // Dedup on the same columns as `schedule_clinic_doctor_date_start_unique`
-    // — matching on `date` alone (as before) collapses every schedule that
-    // shares a date, even across different doctors/clinics.
-    let schedule = await db.query.schedules.findFirst({
-      where: {
-        clinicId: {
-          eq: data.clinicId,
-        },
-        doctorId: {
-          eq: data.doctorId,
-        },
-        date: {
-          eq: data.date,
-        },
-        startTime: {
-          eq: data.startTime,
-        },
-      },
-    });
-
-    if (!schedule) {
-      const [createdSchedule] = await db
-        .insert(schedules)
-        .values(data)
-        .returning();
-
-      schedule = createdSchedule;
-    }
-
-    insertedSchedules.push(schedule);
-  }
-
-  console.log(`Schedules: ${insertedSchedules.length}`);
-
-  /*
-   * --------------------------------------------------------------------------
-   * Slots
-   * --------------------------------------------------------------------------
-   */
-
-  const insertedSlots = [];
-
-  for (const schedule of insertedSchedules) {
-    const existingSlots = await db.query.slots.findMany({
-      where: {
-        scheduleId: {
-          eq: schedule.id,
-        },
-      },
-    });
-
-    if (existingSlots.length > 0) {
-      insertedSlots.push(...existingSlots);
-      continue;
-    }
-
-    const start = parseTime(schedule.startTime);
-    const end = parseTime(schedule.endTime);
-
-    const slotValues = [];
-
-    for (
-      let current = start;
-      current < end;
-      current += 30
-    ) {
-      slotValues.push({
-        scheduleId: schedule.id,
-        startTime: formatTime(current),
-        endTime: formatTime(current + 30),
-        status: "AVAILABLE" as const,
-      });
-    }
-
-    const createdSlots = await db
-      .insert(slots)
-      .values(slotValues)
-      .returning();
-
-    insertedSlots.push(...createdSlots);
-  }
-
-  console.log(`Slots: ${insertedSlots.length}`);
-
-  /*
-   * --------------------------------------------------------------------------
-   * Sample Booking
-   * --------------------------------------------------------------------------
-   */
-
-  const bookingCode = "CLN-20260817-000001";
-
-  const existingBooking = await db.query.bookings.findFirst({
-    where: {
-      bookingCode: {
-        eq: bookingCode,
-      },
-    },
-  });
-
-  const patient = seedPatients[0];
-
-  const slot = insertedSlots.find(
-    (slot) =>
-      slot.startTime === "09:30:00" &&
-      slot.status === "AVAILABLE",
+  const bookingCount = Math.min(
+    3,
+    insertedSlots.length,
+    insertedPatients.length,
   );
 
-  if (!existingBooking && patient && slot) {
+  const bookingsToCreate = [];
+
+  for (let i = 0; i < bookingCount; i++) {
+    const slot = insertedSlots[i];
+    const patient = insertedPatients[i];
+
+    bookingsToCreate.push({
+      bookingCode: `BK-${String(
+        i + 1,
+      ).padStart(4, "0")}`,
+
+      patientId: patient.id,
+
+      slotId: slot.id,
+
+      status: "CONFIRMED" as const,
+
+      reasonForVisit:
+        "General consultation",
+
+      consultationFee: 75000,
+    });
+  }
+
+  const insertedBookings = await db
+    .insert(bookings)
+    .values(bookingsToCreate)
+    .returning();
+
+
+  /* ------------------------------------------------------------------------ */
+  /* 8. Mark booked slots                                                     */
+  /* ------------------------------------------------------------------------ */
+
+  const bookedSlotIds =
+    insertedBookings.map(
+      (booking) => booking.slotId,
+    );
+
+  if (bookedSlotIds.length > 0) {
     await db
       .update(slots)
       .set({
         status: "BOOKED",
       })
-      .where(eq(slots.id, slot.id));
-
-    await db.insert(bookings).values({
-      bookingCode,
-      patientId: patient.id,
-      slotId: slot.id,
-      status: "CONFIRMED",
-      consultationFee: 150000,
-    });
-
-    console.log(`Booking created: ${bookingCode}`);
+      .where(
+        inArray(
+          slots.id,
+          bookedSlotIds,
+        ),
+      );
   }
 
-  /*
-   * --------------------------------------------------------------------------
-   * Summary
-   * --------------------------------------------------------------------------
-   */
-
   console.log("✅ Seed completed");
-  console.log(`Patients: ${seedPatients.length}`);
-  console.log(`Clinics: ${clinicRows.length}`);
-  console.log(`Doctors: ${doctorRows.length}`);
-  console.log(`Schedules: ${insertedSchedules.length}`);
-  console.log(`Slots: ${insertedSlots.length}`);
-}
-
-function parseTime(time: string) {
-  const [hours, minutes] = time
-    .split(":")
-    .map(Number);
-
-  return hours * 60 + minutes;
-}
-
-function formatTime(totalMinutes: number) {
-  const hours = Math.floor(totalMinutes / 60)
-    .toString()
-    .padStart(2, "0");
-
-  const minutes = (totalMinutes % 60)
-    .toString()
-    .padStart(2, "0");
-
-  return `${hours}:${minutes}:00`;
 }
 
 seed()
   .catch((error) => {
-    console.error("❌ Seed failed");
-    console.error(error);
+    console.error(
+      "❌ Seed failed:",
+      error,
+    );
+
     process.exit(1);
   })
-  .finally(async () => {
+  .finally(() => {
     process.exit(0);
   });
