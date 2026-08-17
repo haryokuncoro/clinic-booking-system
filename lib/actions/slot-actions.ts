@@ -22,7 +22,7 @@ const dateRangeSchema = z
     endDate: z.string().date(),
     clinicId: z.uuid().optional(),
     doctorId: z.uuid().optional(),
-    status: z.enum(["AVAILABLE", "BOOKED", "BLOCKED"]).optional(),
+    status: z.enum(["AVAILABLE", "BLOCKED", "FULL"]).optional(),
     page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(100).default(20),
   })
@@ -32,8 +32,16 @@ const dateRangeSchema = z
   });
 
 export async function getSlotsByDateRange(input: unknown) {
-  const { startDate, endDate, clinicId, doctorId, status, page, limit } =
-    dateRangeSchema.parse(input);
+  const {
+    startDate,
+    endDate,
+    clinicId,
+    doctorId,
+    status,
+    page,
+    limit,
+  } = dateRangeSchema.parse(input);
+
   const filters = and(
     gte(slots.date, startDate),
     lte(slots.date, endDate),
@@ -50,27 +58,64 @@ export async function getSlotsByDateRange(input: unknown) {
         date: slots.date,
         startTime: slots.startTime,
         endTime: slots.endTime,
+        capacity: slots.capacity,
         status: slots.status,
+
         doctorId: doctors.id,
         doctorName: doctors.name,
+
         clinicId: clinics.id,
         clinicName: clinics.name,
-        bookingCode: bookings.bookingCode,
-        bookingStatus: bookings.status,
+
+        bookingCount: count(bookings.id),
       })
       .from(slots)
-      .innerJoin(schedules, eq(slots.scheduleId, schedules.id))
-      .innerJoin(doctors, eq(schedules.doctorId, doctors.id))
-      .innerJoin(clinics, eq(schedules.clinicId, clinics.id))
-      .leftJoin(bookings, eq(bookings.slotId, slots.id))
+      .innerJoin(
+        schedules,
+        eq(slots.scheduleId, schedules.id),
+      )
+      .innerJoin(
+        doctors,
+        eq(schedules.doctorId, doctors.id),
+      )
+      .innerJoin(
+        clinics,
+        eq(schedules.clinicId, clinics.id),
+      )
+      .leftJoin(
+        bookings,
+        eq(bookings.slotId, slots.id),
+      )
       .where(filters)
-      .orderBy(asc(slots.date), asc(slots.startTime))
+      .groupBy(
+        slots.id,
+        slots.scheduleId,
+        slots.date,
+        slots.startTime,
+        slots.endTime,
+        slots.capacity,
+        slots.status,
+        doctors.id,
+        doctors.name,
+        clinics.id,
+        clinics.name,
+      )
+      .orderBy(
+        asc(slots.date),
+        asc(slots.startTime),
+      )
       .limit(limit)
       .offset((page - 1) * limit),
+
     db
-      .select({ total: count() })
+      .select({
+        total: count(),
+      })
       .from(slots)
-      .innerJoin(schedules, eq(slots.scheduleId, schedules.id))
+      .innerJoin(
+        schedules,
+        eq(slots.scheduleId, schedules.id),
+      )
       .where(filters),
   ]);
 
@@ -105,23 +150,21 @@ export async function generateSlotsForDateRange(input: unknown) {
 
         if (existing.length > 0) continue;
 
-        const values = [];
-        const start = timeToMinutes(schedule.startTime);
-        const end = timeToMinutes(schedule.endTime);
 
-        for (let current = start; current + 15 <= end; current += 15) {
-          values.push({
+        
+          const value = {
             scheduleId: schedule.id,
             date,
-            startTime: minutesToTime(current),
-            endTime: minutesToTime(current + 15),
+            startTime: schedule.startTime,
+            endTime: schedule.endTime,
+            capacity: schedule.capacity,
             status: "AVAILABLE" as const,
-          });
-        }
+          }
+        
 
-        if (values.length > 0) {
-          await tx.insert(slots).values(values);
-          created += values.length;
+        if (value) {
+          await tx.insert(slots).values(value);
+          created += 1;
         }
       }
     }
@@ -203,6 +246,7 @@ export async function generateSlots(input: unknown) {
       date,
       startTime: minutesToTime(current),
       endTime: minutesToTime(current + slotDuration),
+      capacity: schedule.capacity,
       status: "AVAILABLE" as const,
     });
   }
@@ -263,8 +307,8 @@ export async function blockSlot(input: unknown) {
     throw new Error("Slot not found");
   }
 
-  if (slot.status === "BOOKED") {
-    throw new Error("Cannot block a booked slot");
+  if (slot.status === "FULL") {
+    throw new Error("Cannot block a fully booked slot");
   }
 
   if (slot.status === "BLOCKED") {

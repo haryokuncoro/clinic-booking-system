@@ -144,7 +144,7 @@ export default function SlotsHome({
                     <select value={status} onChange={(event) => { setStatus(event.target.value); resetPage(); }} className="h-9 rounded-md border bg-background px-3 text-sm">
                         <option value="">All statuses</option>
                         <option value="AVAILABLE">Available</option>
-                        <option value="BOOKED">Booked</option>
+                        <option value="FULL">Full</option>
                         <option value="BLOCKED">Blocked</option>
                     </select>
                     <Input type="date" value={startDate} onChange={(event) => { setStartDate(event.target.value); resetPage(); }} aria-label="Start date" />
@@ -168,14 +168,15 @@ export default function SlotsHome({
                                 <TableHead>Clinic</TableHead>
                                 <TableHead>Start</TableHead>
                                 <TableHead>End</TableHead>
+                                <TableHead>Capacity</TableHead>
                                 <TableHead>Status</TableHead>
-                                <TableHead>Booking</TableHead>
+                                <TableHead>Booking Count</TableHead>
                                 <TableHead className="text-right">Action</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {slots.length === 0 ? (
-                                <TableRow><TableCell colSpan={8} className="h-24 text-center">No slots found for these filters.</TableCell></TableRow>
+                                <TableRow><TableCell colSpan={10} className="h-24 text-center">No slots found for these filters.</TableCell></TableRow>
                             ) : slots.map((slot) => (
                                 <TableRow key={slot.id}>
                                     <TableCell>{slot.date}</TableCell>
@@ -183,10 +184,11 @@ export default function SlotsHome({
                                     <TableCell>{slot.clinicName}</TableCell>
                                     <TableCell>{slot.startTime}</TableCell>
                                     <TableCell>{slot.endTime}</TableCell>
+                                    <TableCell>{slot.capacity}</TableCell>
                                     <TableCell><Badge variant={slot.status === "AVAILABLE" ? "secondary" : slot.status === "BLOCKED" ? "destructive" : "default"}>{slot.status}</Badge></TableCell>
-                                    <TableCell>{slot.bookingCode ?? "-"}</TableCell>
+                                    <TableCell>{slot.bookingCount ?? "-"}</TableCell>
                                     <TableCell className="text-right">
-                                        <Button variant="ghost" size="sm" disabled={slot.status === "BOOKED" || isPending} onClick={() => handleToggle(slot)}>
+                                        <Button variant="ghost" size="sm" disabled={slot.status === "FULL" || isPending} onClick={() => handleToggle(slot)}>
                                             {slot.status === "BLOCKED" ? "Unblock" : "Block"}
                                         </Button>
                                     </TableCell>
