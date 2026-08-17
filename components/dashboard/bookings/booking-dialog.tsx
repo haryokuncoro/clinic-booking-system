@@ -29,7 +29,6 @@ export function BookingDialog({ open, onOpenChange, formData, onSaved }: Props) 
     const [availableSlots, setAvailableSlots] = useState<Awaited<ReturnType<typeof getAvailableBookingSlots>>>([]);
     const [slotId, setSlotId] = useState("");
     const [reasonForVisit, setReasonForVisit] = useState("");
-    const [consultationFee, setConsultationFee] = useState("150000");
     const [isSaving, setIsSaving] = useState(false);
 
     function reset() {
@@ -41,7 +40,6 @@ export function BookingDialog({ open, onOpenChange, formData, onSaved }: Props) 
         setSlotId("");
         setAvailableSlots([]);
         setReasonForVisit("");
-        setConsultationFee("150000");
     }
 
     async function loadSlots(nextDoctorId: string, nextDate: string) {
@@ -68,7 +66,6 @@ export function BookingDialog({ open, onOpenChange, formData, onSaved }: Props) 
                 patientId,
                 slotId,
                 reasonForVisit,
-                consultationFee: Number(consultationFee),
             });
             toast.success(`Booking ${booking.bookingCode} created`);
             onOpenChange(false);
@@ -111,10 +108,7 @@ export function BookingDialog({ open, onOpenChange, formData, onSaved }: Props) 
                         <Label htmlFor="booking-reason">Reason for visit</Label>
                         <Textarea id="booking-reason" value={reasonForVisit} onChange={(event) => setReasonForVisit(event.target.value)} />
                     </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="booking-fee">Consultation fee</Label>
-                        <Input id="booking-fee" type="number" min="0" step="1" required value={consultationFee} onChange={(event) => setConsultationFee(event.target.value)} />
-                    </div>
+                   
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancel</Button>
                         <Button type="submit" disabled={isSaving}>{isSaving ? "Booking..." : "Create booking"}</Button>

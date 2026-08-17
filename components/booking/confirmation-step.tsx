@@ -99,15 +99,6 @@ export default function ConfirmationStep({
 
         <Separator />
 
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-muted-foreground">
-            Consultation fee
-          </span>
-
-          <span className="font-semibold">
-            Rp150.000
-          </span>
-        </div>
 
         <div className="rounded-lg bg-muted/50 p-4 text-sm text-muted-foreground">
           Please arrive 10 minutes before your appointment.
