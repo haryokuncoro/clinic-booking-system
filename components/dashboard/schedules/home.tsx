@@ -33,6 +33,7 @@ type Schedule = {
     dayOfWeek: number;
     startTime: string;
     endTime: string;
+    capacity: number;
     validFrom: string;
     validUntil: string;
 };
@@ -112,6 +113,7 @@ export default function SchedulesHome({ schedules, formData }: Props) {
                             <TableHead>Clinic</TableHead>
                             <TableHead>Day</TableHead>
                             <TableHead>Time</TableHead>
+                            <TableHead>Capacity</TableHead>
                             <TableHead>Valid From</TableHead>
                             <TableHead>Valid Until</TableHead>
                             <TableHead className="text-right">Actions</TableHead>
@@ -122,7 +124,7 @@ export default function SchedulesHome({ schedules, formData }: Props) {
                         {filteredSchedules.length === 0 ? (
                             <TableRow>
                                 <TableCell
-                                    colSpan={7}
+                                    colSpan={8}
                                     className="h-24 text-center"
                                 >
                                     No schedules found.
@@ -146,7 +148,11 @@ export default function SchedulesHome({ schedules, formData }: Props) {
                                     <TableCell>
                                         {schedule.startTime} - {schedule.endTime}
                                     </TableCell>
-
+                                    
+                                    <TableCell>
+                                        {schedule.capacity}
+                                    </TableCell>
+                                
                                     <TableCell>
                                         {schedule.validFrom}
                                     </TableCell>

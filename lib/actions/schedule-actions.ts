@@ -11,7 +11,7 @@ const scheduleInputSchema = z
   .object({
     doctorId: z.uuid(),
     clinicId: z.uuid(),
-
+    capacity: z.number().int().min(1, "Capacity must be at least 1"),
     days: z
       .array(z.number().int().min(0).max(6))
       .min(1, "At least one day must be selected")
@@ -62,6 +62,7 @@ export async function getAllSchedules({
       dayOfWeek: schedules.dayOfWeek,
       startTime: schedules.startTime,
       endTime: schedules.endTime,
+      capacity: schedules.capacity,
       validFrom: schedules.validFrom,
       validUntil: schedules.validUntil,
     })
@@ -121,6 +122,7 @@ export async function createSchedule(input: ScheduleInput) {
         dayOfWeek,
         startTime: data.startTime,
         endTime: data.endTime,
+        capacity: data.capacity,
         validFrom: data.validFrom,
         validUntil: data.validUntil,
       })),
@@ -147,6 +149,7 @@ export async function updateSchedule(id: string, input: ScheduleInput) {
         dayOfWeek,
         startTime: data.startTime,
         endTime: data.endTime,
+        capacity: data.capacity,
         validFrom: data.validFrom,
         validUntil: data.validUntil,
       })),

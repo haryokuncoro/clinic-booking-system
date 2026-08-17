@@ -26,6 +26,7 @@ type Schedule = {
   dayOfWeek: number;
   startTime: string;
   endTime: string;
+  capacity: number;
   validFrom: string;
   validUntil: string;
 };
@@ -63,6 +64,7 @@ export function ScheduleDialog({
   const [clinicId, setClinicId] = useState("");
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
+  const [capacity, setCapacity] = useState(1);
   const [validFrom, setValidFrom] = useState("");
   const [validUntil, setValidUntil] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -73,8 +75,9 @@ export function ScheduleDialog({
     setDoctorId(schedule?.doctorId ?? "");
     setClinicId(schedule?.clinicId ?? "");
     setSelectedDays(schedule ? [schedule.dayOfWeek] : []);
-    setStartTime(schedule?.startTime ?? "");
-    setEndTime(schedule?.endTime ?? "");
+    setStartTime(schedule?.startTime?.slice(0, 5) ?? "");
+    setEndTime(schedule?.endTime?.slice(0, 5) ?? "");
+    setCapacity(schedule?.capacity ?? 1);
     setValidFrom(schedule?.validFrom ?? "");
     setValidUntil(schedule?.validUntil ?? "");
   }, [open, schedule]);
@@ -98,6 +101,7 @@ export function ScheduleDialog({
         days: selectedDays,
         startTime,
         endTime,
+        capacity, 
         validFrom,
         validUntil,
       };
@@ -156,6 +160,21 @@ export function ScheduleDialog({
                 <option key={clinic.id} value={clinic.id}>{clinic.name}</option>
               ))}
             </select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="capacity">
+              Capacity
+            </Label>
+
+            <Input
+              id="capacity"
+              type="number"
+              min={1}
+              required
+              value={capacity}
+              onChange={(event) => setCapacity(Number(event.target.value))}
+            />
           </div>
 
           <div className="space-y-2">
