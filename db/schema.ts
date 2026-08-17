@@ -10,7 +10,6 @@ import {
   uuid,
   varchar,
   index,
-  unique,
 } from "drizzle-orm/pg-core";
 
 /* -------------------------------------------------------------------------- */
@@ -277,6 +276,8 @@ export const schedules = pgTable(
 
     endTime: time("end_time").notNull(),
 
+    capacity: integer("capacity").notNull(),
+
     validFrom: date("valid_from").notNull(),
 
     validUntil: date("valid_until").notNull(),
@@ -314,7 +315,7 @@ export type InsertSchedule = typeof schedules.$inferInsert;
 
 export const slotStatusEnum = pgEnum("slot_status", [
   "AVAILABLE",
-  "BOOKED",
+  "FULL",
   "BLOCKED",
 ]);
 
@@ -338,6 +339,8 @@ export const slots = pgTable(
 
     endTime: time("end_time").notNull(),
 
+    capacity: integer("capacity").notNull(),
+
     status: slotStatusEnum("status")
       .default("AVAILABLE")
       .notNull(),
@@ -352,12 +355,6 @@ export const slots = pgTable(
       .notNull(),
   },
   (table) => [
-    unique("slot_schedule_date_start_unique").on(
-      table.scheduleId,
-      table.date,
-      table.startTime,
-    ),
-
     index("slot_schedule_date_status_idx").on(
       table.scheduleId,
       table.date,
@@ -460,10 +457,6 @@ export const bookings = pgTable(
 
     // Why the patient is coming in — free text from the booking form.
     reasonForVisit: text("reason_for_visit"),
-
-    consultationFee: integer(
-      "consultation_fee",
-    ).notNull(),
 
     checkedInAt: timestamp("checked_in_at"),
 

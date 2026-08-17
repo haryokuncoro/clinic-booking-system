@@ -8,7 +8,6 @@ import {
   patients,
   bookings,
 } from "@/db/schema";
-import { inArray } from "drizzle-orm";
 
 
 /* -------------------------------------------------------------------------- */
@@ -33,53 +32,6 @@ async function createAuthUser(
   }
 
   return result.user;
-}
-
-
-function generateTimeSlots(
-  startTime: string,
-  endTime: string,
-  durationMinutes: number,
-) {
-  const [startHour, startMinute] = startTime
-    .split(":")
-    .map(Number);
-
-  const [endHour, endMinute] = endTime
-    .split(":")
-    .map(Number);
-
-  const result = [];
-
-  let current =
-    startHour * 60 + startMinute;
-
-  const end =
-    endHour * 60 + endMinute;
-
-  while (current + durationMinutes <= end) {
-    const slotStart = current;
-    const slotEnd =
-      current + durationMinutes;
-
-    result.push({
-      startTime: `${String(
-        Math.floor(slotStart / 60),
-      ).padStart(2, "0")}:${String(
-        slotStart % 60,
-      ).padStart(2, "0")}:00`,
-
-      endTime: `${String(
-        Math.floor(slotEnd / 60),
-      ).padStart(2, "0")}:${String(
-        slotEnd % 60,
-      ).padStart(2, "0")}:00`,
-    });
-
-    current += durationMinutes;
-  }
-
-  return result;
 }
 
 
@@ -311,6 +263,7 @@ async function seed() {
         startTime: schedule.startTime,
 
         endTime: schedule.endTime,
+        capacity: 20,
 
         validFrom,
 
@@ -340,11 +293,6 @@ async function seed() {
   const slotData = [];
 
   for (const schedule of insertedSchedules) {
-    const timeSlots = generateTimeSlots(
-      schedule.startTime,
-      schedule.endTime,
-      30,
-    );
 
     for (const date of dates) {
       const dateObject = new Date(
@@ -366,16 +314,15 @@ async function seed() {
       ) {
         continue;
       }
-
-      for (const timeSlot of timeSlots) {
-        slotData.push({
-          scheduleId: schedule.id,
-          date,
-          startTime: timeSlot.startTime,
-          endTime: timeSlot.endTime,
-          status: "AVAILABLE" as const,
-        });
-      }
+      slotData.push({
+        scheduleId: schedule.id,
+        date,
+        startTime: schedule.startTime,
+        endTime: schedule.endTime,
+        capacity: schedule.capacity,
+        status: "AVAILABLE" as const,
+      });
+      
     }
   }
 
@@ -414,8 +361,6 @@ async function seed() {
 
       reasonForVisit:
         "General consultation",
-
-      consultationFee: 75000,
     });
   }
 
@@ -433,20 +378,6 @@ async function seed() {
     insertedBookings.map(
       (booking) => booking.slotId,
     );
-
-  if (bookedSlotIds.length > 0) {
-    await db
-      .update(slots)
-      .set({
-        status: "BOOKED",
-      })
-      .where(
-        inArray(
-          slots.id,
-          bookedSlotIds,
-        ),
-      );
-  }
 
   console.log("✅ Seed completed");
 }

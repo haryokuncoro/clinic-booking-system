@@ -1,5 +1,5 @@
 CREATE TYPE "booking_status" AS ENUM('CONFIRMED', 'CANCELLED', 'CHECKED_IN', 'COMPLETED', 'NO_SHOW');--> statement-breakpoint
-CREATE TYPE "slot_status" AS ENUM('AVAILABLE', 'BOOKED', 'BLOCKED');--> statement-breakpoint
+CREATE TYPE "slot_status" AS ENUM('AVAILABLE', 'FULL', 'BLOCKED');--> statement-breakpoint
 CREATE TYPE "specialty" AS ENUM('GENERAL_PRACTICE', 'CARDIOLOGY', 'DERMATOLOGY', 'PEDIATRICS', 'ORTHOPEDICS', 'NEUROLOGY', 'GYNECOLOGY', 'ENT', 'OPHTHALMOLOGY', 'PSYCHIATRY', 'DENTISTRY', 'OTHER');--> statement-breakpoint
 CREATE TABLE "account" (
 	"id" text PRIMARY KEY,
@@ -24,7 +24,6 @@ CREATE TABLE "booking" (
 	"slot_id" uuid NOT NULL UNIQUE,
 	"status" "booking_status" DEFAULT 'CONFIRMED'::"booking_status" NOT NULL,
 	"reason_for_visit" text,
-	"consultation_fee" integer NOT NULL,
 	"checked_in_at" timestamp,
 	"cancelled_at" timestamp,
 	"cancelled_by" text,
@@ -72,6 +71,7 @@ CREATE TABLE "schedule" (
 	"day_of_week" integer NOT NULL,
 	"start_time" time NOT NULL,
 	"end_time" time NOT NULL,
+	"capacity" integer NOT NULL,
 	"valid_from" date NOT NULL,
 	"valid_until" date NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
@@ -95,10 +95,10 @@ CREATE TABLE "slot" (
 	"date" date NOT NULL,
 	"start_time" time NOT NULL,
 	"end_time" time NOT NULL,
+	"capacity" integer NOT NULL,
 	"status" "slot_status" DEFAULT 'AVAILABLE'::"slot_status" NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
-	"updated_at" timestamp DEFAULT now() NOT NULL,
-	CONSTRAINT "slot_schedule_date_start_unique" UNIQUE("schedule_id","date","start_time")
+	"updated_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "user" (

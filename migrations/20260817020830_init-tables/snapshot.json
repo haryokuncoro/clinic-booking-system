@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "cf282deb-f308-40e2-aca9-1a1a1abd56cd",
+  "id": "b2f8a266-42e8-46c7-8e44-0bf970c0c8d9",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -21,7 +21,7 @@
     {
       "values": [
         "AVAILABLE",
-        "BOOKED",
+        "FULL",
         "BLOCKED"
       ],
       "name": "slot_status",
@@ -350,19 +350,6 @@
       "generated": null,
       "identity": null,
       "name": "reason_for_visit",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "booking"
-    },
-    {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "consultation_fee",
       "entityType": "columns",
       "schema": "public",
       "table": "booking"
@@ -823,6 +810,19 @@
       "table": "schedule"
     },
     {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "capacity",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "schedule"
+    },
+    {
       "type": "date",
       "typeSchema": null,
       "notNull": true,
@@ -1039,6 +1039,19 @@
       "generated": null,
       "identity": null,
       "name": "end_time",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "slot"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "capacity",
       "entityType": "columns",
       "schema": "public",
       "table": "slot"
@@ -1793,19 +1806,6 @@
       "schema": "public",
       "table": "verification",
       "entityType": "pks"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        "schedule_id",
-        "date",
-        "start_time"
-      ],
-      "nullsNotDistinct": false,
-      "name": "slot_schedule_date_start_unique",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "slot"
     },
     {
       "nameExplicit": false,
