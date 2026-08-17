@@ -36,12 +36,12 @@ const data = {
           url: "/dashboard/bookings",
         },
         {
-          title: "Booking History",
-          url: "#",
-        },
-        {
           title: "Schedules",
-          url: "#",
+          url: "/dashboard/schedules",
+        },
+         {
+          title: "Slots",
+          url: "/dashboard/slots",
         },
       ],
     },

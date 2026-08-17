@@ -1,5 +1,5 @@
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
-import SchedulesHome from "@/components/schedule/home"
+import SchedulesHome from "@/components/dashboard/slots/home"
 import {
   Breadcrumb,
   BreadcrumbItem,
