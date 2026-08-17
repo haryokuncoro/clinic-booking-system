@@ -1,5 +1,5 @@
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
-import SchedulesHome from "@/components/dashboard/slots/home"
+import SlotsHome from "@/components/dashboard/slots/home"
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -14,14 +14,17 @@ import {
     SidebarProvider,
     SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { getAllSchedules, getScheduleFormData } from "@/lib/actions/schedule-actions"
+import { getScheduleFormData } from "@/lib/actions/schedule-actions"
+import { getSlotsByDateRange } from "@/lib/actions/slot-actions"
 
 export default async function SlotsPage() {
-    const [schedules, formData] = await Promise.all([
-        getAllSchedules({
-            page: 1,
-            limit: 10,
-        }),
+    const startDate = new Date().toISOString().slice(0, 10);
+    const end = new Date(`${startDate}T00:00:00Z`);
+    end.setUTCDate(end.getUTCDate() + 30);
+    const endDate = end.toISOString().slice(0, 10);
+
+    const [slotData, formData] = await Promise.all([
+        getSlotsByDateRange({ startDate, endDate }),
         getScheduleFormData(),
     ]);
     return (
@@ -51,7 +54,7 @@ export default async function SlotsPage() {
                     </div>
                 </header>
                 <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-                    <SchedulesHome schedules={schedules} formData={formData} />
+                    <SlotsHome slots={slotData.slots} total={slotData.total} formData={formData} initialStartDate={startDate} initialEndDate={endDate} />
                 </div>
             </SidebarInset>
         </SidebarProvider>
