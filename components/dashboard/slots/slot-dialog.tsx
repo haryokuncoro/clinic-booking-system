@@ -28,6 +28,7 @@ type Schedule = {
   endTime: string;
   validFrom: string;
   validUntil: string;
+  capacity: number;
 };
 
 type Props = {
@@ -63,6 +64,7 @@ export function SlotDialog({
   const [clinicId, setClinicId] = useState("");
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
+  const [capacity, setCapacity] = useState(1);
   const [validFrom, setValidFrom] = useState("");
   const [validUntil, setValidUntil] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -75,6 +77,7 @@ export function SlotDialog({
     setSelectedDays(schedule ? [schedule.dayOfWeek] : []);
     setStartTime(schedule?.startTime ?? "");
     setEndTime(schedule?.endTime ?? "");
+    setCapacity(schedule?.capacity ?? 1);
     setValidFrom(schedule?.validFrom ?? "");
     setValidUntil(schedule?.validUntil ?? "");
   }, [open, schedule]);
@@ -98,6 +101,7 @@ export function SlotDialog({
         days: selectedDays,
         startTime,
         endTime,
+        capacity,
         validFrom,
         validUntil,
       };
