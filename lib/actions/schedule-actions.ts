@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, lte, gte, or, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -28,15 +28,11 @@ const scheduleInputSchema = z
 
     validFrom: z.string().date("Invalid valid from date"),
 
-    validUntil: z.string().date("Invalid valid until date"),
+    validUntil: z.string()
   })
   .refine((data) => data.startTime < data.endTime, {
     message: "End time must be after start time",
     path: ["endTime"],
-  })
-  .refine((data) => data.validFrom <= data.validUntil, {
-    message: "Valid until must be after valid from",
-    path: ["validUntil"],
   });
 
 export type ScheduleInput = z.infer<typeof scheduleInputSchema>;
@@ -52,6 +48,8 @@ export async function getAllSchedules({
   doctorId?: string;
   clinicId?: string;
 }) {
+  const today = new Date().toISOString().split("T")[0];
+
   return db
     .select({
       id: schedules.id,
@@ -73,6 +71,12 @@ export async function getAllSchedules({
       and(
         doctorId ? eq(schedules.doctorId, doctorId) : undefined,
         clinicId ? eq(schedules.clinicId, clinicId) : undefined,
+         lte(schedules.validFrom, today),
+
+        or(
+          isNull(schedules.validUntil),
+          gte(schedules.validUntil, today),
+        ),
       ),
     )
     .orderBy(schedules.dayOfWeek, schedules.startTime)
@@ -124,7 +128,7 @@ export async function createSchedule(input: ScheduleInput) {
         endTime: data.endTime,
         capacity: data.capacity,
         validFrom: data.validFrom,
-        validUntil: data.validUntil,
+        validUntil: data.validUntil === "" ? null : data.validUntil,
       })),
     );
   });

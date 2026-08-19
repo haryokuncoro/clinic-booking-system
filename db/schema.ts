@@ -280,7 +280,7 @@ export const schedules = pgTable(
 
     validFrom: date("valid_from").notNull(),
 
-    validUntil: date("valid_until").notNull(),
+    validUntil: date("valid_until"),
 
     createdAt: timestamp("created_at")
       .defaultNow()
@@ -298,10 +298,7 @@ export const schedules = pgTable(
 
     index("schedule_dayOfWeek_idx").on(table.dayOfWeek),
 
-    index("schedule_validity_idx").on(
-      table.validFrom,
-      table.validUntil,
-    ),
+    index("schedule_validity_idx").on(table.validFrom),
   ],
 );
 

@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "b2f8a266-42e8-46c7-8e44-0bf970c0c8d9",
+  "id": "c5bdce4b-b111-4847-b5ad-b7aa84ceb1eb",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -838,7 +838,7 @@
     {
       "type": "date",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
@@ -1416,13 +1416,6 @@
       "columns": [
         {
           "value": "valid_from",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "valid_until",
           "isExpression": false,
           "asc": true,
           "nullsFirst": false,

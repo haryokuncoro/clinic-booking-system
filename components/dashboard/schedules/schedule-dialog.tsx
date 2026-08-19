@@ -254,7 +254,6 @@ export function ScheduleDialog({
               <Input
                 id="validUntil"
                 type="date"
-                required
                 value={validUntil}
                 onChange={(event) => setValidUntil(event.target.value)}
               />

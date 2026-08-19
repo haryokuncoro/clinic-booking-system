@@ -73,7 +73,7 @@ CREATE TABLE "schedule" (
 	"end_time" time NOT NULL,
 	"capacity" integer NOT NULL,
 	"valid_from" date NOT NULL,
-	"valid_until" date NOT NULL,
+	"valid_until" date,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
@@ -127,7 +127,7 @@ CREATE INDEX "doctor_specialty_idx" ON "doctor" ("specialty");--> statement-brea
 CREATE INDEX "schedule_doctorId_idx" ON "schedule" ("doctor_id");--> statement-breakpoint
 CREATE INDEX "schedule_clinicId_idx" ON "schedule" ("clinic_id");--> statement-breakpoint
 CREATE INDEX "schedule_dayOfWeek_idx" ON "schedule" ("day_of_week");--> statement-breakpoint
-CREATE INDEX "schedule_validity_idx" ON "schedule" ("valid_from","valid_until");--> statement-breakpoint
+CREATE INDEX "schedule_validity_idx" ON "schedule" ("valid_from");--> statement-breakpoint
 CREATE INDEX "session_userId_idx" ON "session" ("user_id");--> statement-breakpoint
 CREATE INDEX "slot_schedule_date_status_idx" ON "slot" ("schedule_id","date","status");--> statement-breakpoint
 CREATE INDEX "slot_date_idx" ON "slot" ("date");--> statement-breakpoint
