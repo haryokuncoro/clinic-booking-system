@@ -1,5 +1,5 @@
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
-import ClinicsHome from "@/components/dashboard/clinics/home"
+import PatientsHome from "@/components/dashboard/patients/home"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -14,10 +14,10 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { getAllClinics } from "@/lib/actions/clinic-actions"
+import { getAllPatients } from "@/lib/actions/patient-actions"
 
 export default async function PatientsPage() {
-  const clinics = await getAllClinics({
+  const patients = await getAllPatients({
     page: 1,
     limit: 10,
   })
@@ -48,7 +48,7 @@ export default async function PatientsPage() {
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-          <ClinicsHome clinics={clinics} />
+          <PatientsHome patients={patients} />
         </div>
       </SidebarInset>
     </SidebarProvider>

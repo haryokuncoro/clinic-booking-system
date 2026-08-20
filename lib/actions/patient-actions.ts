@@ -53,7 +53,7 @@ export async function createPatient(data: CreatePatientInput) {
   const user = await auth.api.createUser({
     body: {
       name: data.name,
-      email: data.phone + "@example.com", // Assuming phone number is unique and can be used as email
+      email: data.email!,
       password: "temporaryPassword123!",
     },
   });
