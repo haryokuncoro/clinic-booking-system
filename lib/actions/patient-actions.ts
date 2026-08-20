@@ -1,0 +1,138 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { db } from "@/db";
+import { patients, user } from "@/db/schema";
+import { auth } from "@/lib/auth";
+import { eq, and, ilike } from "drizzle-orm";
+import z from "zod";
+import { patientSchema } from "@/lib/validations/patient-validations";
+
+type CreatePatientInput = z.infer<typeof patientSchema>;
+type UpdatePatientInput = z.infer<typeof patientSchema>;
+
+type searchParams = {
+  name?: string;
+  address?: string;
+  page?: number;
+  limit?: number;
+};
+
+const PATH = "/dashboard/patients";
+
+export async function getAllPatients({
+  name,
+  page = 1,
+  limit = 10,
+}: searchParams) {
+  return await db
+    .select(
+      {
+        id: patients.id,
+        name: patients.name,
+        userId:user.id,
+        email: user.email,
+        phone: patients.phone,
+        dateOfBirth: patients.dateOfBirth,
+        isActive: patients.isActive,
+      }
+    )
+    .from(patients)
+    .leftJoin(user, eq(patients.userId, user.id))
+    .where(
+      and(
+        name ? ilike(patients.name, `%${name}%`) : undefined,
+      )
+    )
+    .orderBy(patients.name)
+    .limit(limit)
+    .offset((page - 1) * limit);
+}
+
+export async function createPatient(data: CreatePatientInput) {
+  const user = await auth.api.createUser({
+    body: {
+      name: data.name,
+      email: data.phone + "@example.com", // Assuming phone number is unique and can be used as email
+      password: "temporaryPassword123!",
+    },
+  });
+
+  if (!user) {
+    throw new Error("Failed to create user");
+  }
+  const patientData = {
+    ...data,
+    userId: user.user.id,
+  };
+  const patient = await db.transaction(async (tx) => {
+
+    const [createdPatient] = await tx.insert(patients).values(patientData).returning();
+
+    if (!createdPatient) {
+      throw new Error("Failed to create patient");
+    }
+    return createdPatient;
+  });
+
+  revalidatePath(PATH);
+  return patient;
+}
+
+export async function updatePatient(id: string, data: UpdatePatientInput) {
+  const patientData = data;
+  const patient = await db.transaction(async (tx) => {
+    const [updatedPatient] = await tx
+      .update(patients)
+      .set(patientData)
+      .where(eq(patients.id, id))
+      .returning();
+
+    if (!updatedPatient) {
+      throw new Error("Patient not found");
+    }
+
+    return updatedPatient;
+  });
+
+  revalidatePath(PATH);
+  return patient;
+}
+
+export async function deactivatePatient(id: string) {
+  const patient = await db.transaction(async (tx) => {
+    const [updatedPatient] = await tx
+      .update(patients)
+      .set({ isActive: false })
+      .where(eq(patients.id, id))
+      .returning();
+
+    if (!updatedPatient) {
+      throw new Error("Patient not found");
+    }
+
+    return updatedPatient;
+  });
+
+  revalidatePath(PATH);
+  return patient;
+}
+
+export async function activatePatient(id: string) {
+  const patient = await db.transaction(async (tx) => {
+    const [updatedPatient] = await tx
+      .update(patients)
+      .set({ isActive: true })
+      .where(eq(patients.id, id))
+      .returning();
+
+    if (!updatedPatient) {
+      throw new Error("Patient not found");
+    }
+
+    return updatedPatient;
+  });
+
+  revalidatePath(PATH);
+  return patient;
+}
