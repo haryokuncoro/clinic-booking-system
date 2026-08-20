@@ -24,19 +24,18 @@ import {specialtyEnum} from "@/db/schema"
 type Doctor = {
   id: string;
   name: string;
-  email: string;
-  phone: string;
+  email: string | null;
+  phone: string | null;
   specialty: string;
-  status: boolean;
   user: {
     id: string;
     email: string;
-  };
+  } | null;
   isActive: boolean;
   clinic: {
     id: string;
     name: string;
-  };
+  } | null;
 };
 
 type DoctorsHomeProps = {
@@ -116,7 +115,7 @@ export default function DoctorsHome({ clinics, doctors=[] }: DoctorsHomeProps) {
 
   function handleEdit( doctor: Doctor) {
     return () => {
-      setDefaultValue({ id: doctor.id, userId: doctor.user.id, clinicId: doctor.clinic.id, clinicName: doctor.clinic.name, name: doctor.name, email: doctor.user.email, phone: doctor.phone, specialty: doctor.specialty, isActive: doctor.isActive });
+      setDefaultValue({ id: doctor.id, userId: doctor?.user?.id || "", clinicId: doctor?.clinic?.id || "", clinicName: doctor?.clinic?.name || "", name: doctor.name, email: doctor?.user?.email || "", phone: doctor.phone || "" , specialty: doctor.specialty, isActive: doctor.isActive });
       setOpen(true);
     };
   }
@@ -227,16 +226,16 @@ export default function DoctorsHome({ clinics, doctors=[] }: DoctorsHomeProps) {
         {doctors.map((doctor) => (
           <TableRow key={doctor.id}>
             <TableCell className="font-medium">{doctor.name}</TableCell>
-            <TableCell>{doctor.user.email}</TableCell>
-            <TableCell>{doctor.clinic.name}</TableCell>
+            <TableCell>{doctor?.user?.email || ""}</TableCell>
+            <TableCell>{doctor.clinic?.name || ""}</TableCell>
             <TableCell>{doctor.specialty}</TableCell>
-            <TableCell>{doctor.status ? <p className="text-primary">Active</p> : <p className="text-destructive">Inactive</p>}</TableCell>
+            <TableCell>{doctor.isActive ? <p className="text-primary">Active</p> : <p className="text-destructive">Inactive</p>}</TableCell>
             <TableCell className="text-right">
               <Button onClick={handleEdit(doctor)} variant="ghost" size="sm">
                 Edit
               </Button>
               
-              {doctor.status ? (
+              {doctor.isActive ? (
                 <Button onClick={handleDeactivate(doctor.id)} variant="destructive" size="sm">
                   Deactivate
                 </Button>

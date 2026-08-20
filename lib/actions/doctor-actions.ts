@@ -17,8 +17,9 @@ export async function getDoctors(search?: string) {
       name: doctors.name,
       clinicId: doctors.clinicId,
       phone: doctors.phone,
+      email : user.email,
       specialty: doctors.specialty,
-      status: doctors.isActive,
+      isActive: doctors.isActive,
       user : {
         id: user.id,
         email: user.email,
