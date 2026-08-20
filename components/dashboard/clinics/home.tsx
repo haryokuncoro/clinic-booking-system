@@ -19,6 +19,7 @@ import { toast } from "sonner"
 import {createClinic, updateClinic, deleteClinic } from "@/lib/actions/clinic-actions"
 import { clinicSchema } from "@/lib/validations/clinic-validations";
 import { useState } from "react"
+import { Pagination, PaginationContent, PaginationItem, PaginationPrevious, PaginationLink, PaginationEllipsis, PaginationNext } from "@/components/ui/pagination"
 
 type ClinicsHomeProps = {
   clinics: SelectClinic[];
@@ -28,7 +29,7 @@ export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
   const [open, setOpen] = useState(false);
   const emptyClinic = { id: "", name: "", address: "", phone: ""  };
   const [defaultValue, setDefaultValue] = useState(emptyClinic);
-  function handleSubmit(e : React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e : React.FormEvent<HTMLFormElement>) {
       e.preventDefault()
       const formData = Object.fromEntries(new FormData(e.currentTarget).entries());
       const result = clinicSchema.safeParse(formData);
@@ -39,10 +40,10 @@ export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
       }
       try {
         if (defaultValue.id) {
-          updateClinic(defaultValue.id, result.data);
+          await updateClinic(defaultValue.id, result.data);
           toast.success("Clinic information updated successfully!");
         } else {
-          createClinic(result.data);
+          await createClinic(result.data);
           toast.success("Clinic information saved successfully!");
         }
         setOpen(false);
@@ -53,11 +54,11 @@ export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
   }
 
   function handleDelete(id: string) {
-    return () => {
+    return async () => {
       if (confirm("Are you sure you want to delete this clinic?")) {
         try {
-        deleteClinic(id);
-        toast.success("Clinic deleted successfully!");
+          await deleteClinic(id);
+          toast.success("Clinic deleted successfully!");
         } catch (error) {
           toast.error("Failed to delete clinic.");
           console.error(error);
@@ -76,9 +77,12 @@ export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
   return (
     <>
     <Dialog open={open} onOpenChange={setOpen} >
-        <DialogTrigger onClick={() => setDefaultValue(emptyClinic)}  asChild>
+        <div className="flex justify-end">
+           <DialogTrigger onClick={() => setDefaultValue(emptyClinic)}  asChild>
           <Button variant="outline">Add Clinic</Button>
         </DialogTrigger>
+        </div>
+       
         <DialogContent className="w-full">
           <form id="clinic-form-abc" onSubmit={handleSubmit}>
           <br />
@@ -107,6 +111,14 @@ export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
         </DialogContent>
        
     </Dialog>
+
+    <form id="search-form">
+      <div className="flex items-center space-x-2 mb-6">
+      <Input id="search" type="text" name="search" placeholder="Search clinics Name or Location..." />
+      <Button type="submit" form="search-form">Search</Button>
+      </div>
+    </form>
+
     <Table>
       <TableHeader>
         <TableRow>
@@ -126,7 +138,7 @@ export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
               <Button onClick={handleEdit(clinic)} variant="ghost" size="sm">
                 Edit
               </Button>
-              <Button onClick={handleDelete(clinic.id)}  variant="ghost" size="sm">
+              <Button onClick={handleDelete(clinic.id)}  variant="destructive" size="sm">
                 Delete
               </Button>
             </TableCell>
@@ -134,6 +146,30 @@ export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
         ))}
       </TableBody>
     </Table>
+    <Pagination>
+  <PaginationContent>
+    <PaginationItem>
+      <PaginationPrevious href="#" />
+    </PaginationItem>
+    <PaginationItem>
+      <PaginationLink href="#">1</PaginationLink>
+    </PaginationItem>
+    <PaginationItem>
+      <PaginationLink href="#" isActive>
+        2
+      </PaginationLink>
+    </PaginationItem>
+    <PaginationItem>
+      <PaginationLink href="#">3</PaginationLink>
+    </PaginationItem>
+    <PaginationItem>
+      <PaginationEllipsis />
+    </PaginationItem>
+    <PaginationItem>
+      <PaginationNext href="#" />
+    </PaginationItem>
+  </PaginationContent>
+</Pagination> 
     </>
   )
 }

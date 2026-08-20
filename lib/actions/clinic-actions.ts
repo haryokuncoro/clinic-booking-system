@@ -75,7 +75,6 @@ export async function updateClinic(id: string, data: UpdateClinicInput) {
 
 export async function deleteClinic(id: string) {
   const clinic = await db.delete(clinics).where(eq(clinics.id, id)).returning();
-
   revalidatePath(PATH);
   return clinic;
 }
