@@ -19,11 +19,12 @@ async function createAuthUser(
   email: string,
   password: string,
 ) {
-  const result = await auth.api.signUpEmail({
+  const result = await auth.api.createUser({
     body: {
       name,
       email,
       password,
+      role: "user"
     },
   });
 

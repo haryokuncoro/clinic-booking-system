@@ -18,6 +18,7 @@ export async function getDoctors(search?: string) {
       clinicId: doctors.clinicId,
       phone: doctors.phone,
       specialty: doctors.specialty,
+      status: doctors.isActive,
       user : {
         id: user.id,
         email: user.email,
@@ -92,7 +93,7 @@ export async function updateDoctor(id: string, data: z.infer<typeof doctorSchema
     return updatedDoctor;
 }
 
-export async function softDeleteDoctor(id: string) {
+export async function deactivateDoctor(id: string) {
     const doctor = await db.select().from(doctors).where(eq(doctors.id, id)).limit(1);
     if (doctor.length === 0) {
         throw new Error("Doctor not found");
@@ -107,3 +108,20 @@ export async function softDeleteDoctor(id: string) {
     revalidatePath(PATH);
     return deletedDoctor;
 }   
+
+
+export async function activateDoctor(id: string) {
+    const doctor = await db.select().from(doctors).where(eq(doctors.id, id)).limit(1);
+    if (doctor.length === 0) {
+        throw new Error("Doctor not found");
+    }
+
+    const activatedDoctor = await db.update(doctors)
+        .set({
+            isActive: true,
+        })
+        .where(eq(doctors.id, id))
+        .returning();
+    revalidatePath(PATH);
+    return activatedDoctor;
+} 

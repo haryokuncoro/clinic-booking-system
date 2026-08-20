@@ -1,5 +1,5 @@
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
-import ClinicsHome from "@/components/dashboard/clinics/home"
+import DoctorsHome from "@/components/dashboard/doctors/home"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -15,12 +15,15 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { getAllClinics } from "@/lib/actions/clinic-actions"
+import { getDoctors } from "@/lib/actions/doctor-actions"
 
 export default async function DoctorsPage() {
-  const clinics = await getAllClinics({
-    page: 1,
-    limit: 10,
-  })
+
+  const [doctors, clinics] = await Promise.all(
+    [
+      getDoctors(), 
+      getAllClinics({ page: 1, limit: 10})
+    ])
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -41,14 +44,14 @@ export default async function DoctorsPage() {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Clinics</BreadcrumbPage>
+                  <BreadcrumbPage>Doctors</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-          <ClinicsHome clinics={clinics} />
+          <DoctorsHome doctors={doctors} clinics={clinics} />
         </div>
       </SidebarInset>
     </SidebarProvider>
