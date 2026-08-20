@@ -60,6 +60,33 @@ function getDatesInRange(
 async function seed() {
   console.log("🌱 Starting seed...");
 
+
+  /* ------------------------------------------------------------------------ */
+  /* 2. Clinics                                                               */
+  /* ------------------------------------------------------------------------ */
+
+  const clinicData = [
+    {
+      name: "Klinik Sehat Sentosa",
+      address:
+        "Jl. Ahmad Yani No. 10, Pekalongan",
+      phone: "0285-123456",
+    },
+    {
+      name: "Klinik Medika Utama",
+      address:
+        "Jl. Dr. Sutomo No. 25, Pekalongan",
+      phone: "0285-654321",
+    },
+  ];
+
+  const insertedClinics = await db
+    .insert(clinics)
+    .values(clinicData)
+    .returning();
+
+
+
   /* ------------------------------------------------------------------------ */
   /* 1. Better Auth users                                                     */
   /* ------------------------------------------------------------------------ */
@@ -97,8 +124,16 @@ async function seed() {
       data.password,
     );
 
+    const randomClinic = insertedClinics[
+      Math.floor(
+        Math.random() *
+          insertedClinics.length,
+      )
+    ];
+
     doctorUsers.push({
       user,
+      clinic: randomClinic,
       specialty: data.specialty,
       experienceYears: data.experienceYears,
     });
@@ -147,31 +182,6 @@ async function seed() {
 
 
   /* ------------------------------------------------------------------------ */
-  /* 2. Clinics                                                               */
-  /* ------------------------------------------------------------------------ */
-
-  const clinicData = [
-    {
-      name: "Klinik Sehat Sentosa",
-      address:
-        "Jl. Ahmad Yani No. 10, Pekalongan",
-      phone: "0285-123456",
-    },
-    {
-      name: "Klinik Medika Utama",
-      address:
-        "Jl. Dr. Sutomo No. 25, Pekalongan",
-      phone: "0285-654321",
-    },
-  ];
-
-  const insertedClinics = await db
-    .insert(clinics)
-    .values(clinicData)
-    .returning();
-
-
-  /* ------------------------------------------------------------------------ */
   /* 3. Doctors                                                               */
   /* ------------------------------------------------------------------------ */
 
@@ -181,10 +191,12 @@ async function seed() {
       doctorUsers.map(
         ({
           user,
+          clinic,
           specialty,
           experienceYears,
         }) => ({
           userId: user.id,
+          clinicId: clinic.id,
           name: user.name,
           specialty,
           experienceYears,
@@ -310,7 +322,7 @@ async function seed() {
 
       if (
         date < schedule.validFrom ||
-        date > schedule.validUntil
+        date > schedule.validUntil! 
       ) {
         continue;
       }

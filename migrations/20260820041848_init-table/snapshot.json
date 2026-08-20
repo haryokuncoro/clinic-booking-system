@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "c5bdce4b-b111-4847-b5ad-b7aa84ceb1eb",
+  "id": "4ad16ed6-f49d-4c13-8fc3-a15646dda1da",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -21,8 +21,7 @@
     {
       "values": [
         "AVAILABLE",
-        "FULL",
-        "BLOCKED"
+        "FULL"
       ],
       "name": "slot_status",
       "entityType": "enums",
@@ -545,6 +544,19 @@
       "generated": null,
       "identity": null,
       "name": "user_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "doctor"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "clinic_id",
       "entityType": "columns",
       "schema": "public",
       "table": "doctor"
@@ -1611,6 +1623,23 @@
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "name": "doctor_user_id_user_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "doctor"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "clinic_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "clinic",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "doctor_clinic_id_clinic_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "doctor"

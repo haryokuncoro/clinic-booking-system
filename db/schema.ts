@@ -214,6 +214,11 @@ export const doctors = pgTable(
       .references(() => user.id, {
         onDelete: "cascade",
       }),
+    clinicId: uuid("clinic_id")
+      .notNull()
+      .references(() => clinics.id, {
+        onDelete: "cascade",
+      }),
 
     name: varchar("name", {
       length: 255,
@@ -312,8 +317,7 @@ export type InsertSchedule = typeof schedules.$inferInsert;
 
 export const slotStatusEnum = pgEnum("slot_status", [
   "AVAILABLE",
-  "FULL",
-  "BLOCKED",
+  "FULL"
 ]);
 
 export const slots = pgTable(

@@ -1,5 +1,5 @@
 CREATE TYPE "booking_status" AS ENUM('CONFIRMED', 'CANCELLED', 'CHECKED_IN', 'COMPLETED', 'NO_SHOW');--> statement-breakpoint
-CREATE TYPE "slot_status" AS ENUM('AVAILABLE', 'FULL', 'BLOCKED');--> statement-breakpoint
+CREATE TYPE "slot_status" AS ENUM('AVAILABLE', 'FULL');--> statement-breakpoint
 CREATE TYPE "specialty" AS ENUM('GENERAL_PRACTICE', 'CARDIOLOGY', 'DERMATOLOGY', 'PEDIATRICS', 'ORTHOPEDICS', 'NEUROLOGY', 'GYNECOLOGY', 'ENT', 'OPHTHALMOLOGY', 'PSYCHIATRY', 'DENTISTRY', 'OTHER');--> statement-breakpoint
 CREATE TABLE "account" (
 	"id" text PRIMARY KEY,
@@ -45,6 +45,7 @@ CREATE TABLE "clinic" (
 CREATE TABLE "doctor" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 	"user_id" text NOT NULL UNIQUE,
+	"clinic_id" uuid NOT NULL,
 	"name" varchar(255) NOT NULL,
 	"phone" varchar(50),
 	"specialty" "specialty" NOT NULL,
@@ -137,6 +138,7 @@ ALTER TABLE "booking" ADD CONSTRAINT "booking_patient_id_patient_id_fkey" FOREIG
 ALTER TABLE "booking" ADD CONSTRAINT "booking_slot_id_slot_id_fkey" FOREIGN KEY ("slot_id") REFERENCES "slot"("id") ON DELETE RESTRICT;--> statement-breakpoint
 ALTER TABLE "booking" ADD CONSTRAINT "booking_cancelled_by_user_id_fkey" FOREIGN KEY ("cancelled_by") REFERENCES "user"("id");--> statement-breakpoint
 ALTER TABLE "doctor" ADD CONSTRAINT "doctor_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "doctor" ADD CONSTRAINT "doctor_clinic_id_clinic_id_fkey" FOREIGN KEY ("clinic_id") REFERENCES "clinic"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "patient" ADD CONSTRAINT "patient_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "schedule" ADD CONSTRAINT "schedule_clinic_id_clinic_id_fkey" FOREIGN KEY ("clinic_id") REFERENCES "clinic"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "schedule" ADD CONSTRAINT "schedule_doctor_id_doctor_id_fkey" FOREIGN KEY ("doctor_id") REFERENCES "doctor"("id") ON DELETE CASCADE;--> statement-breakpoint
