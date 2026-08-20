@@ -278,9 +278,6 @@ export const slots = pgTable(
         onDelete: "cascade",
       }),
 
-    // Concrete calendar date.
-    // The schedule defines "Monday",
-    // while the slot defines "Monday, August 17 2026".
     date: date("date").notNull(),
 
     startTime: time("start_time").notNull(),
