@@ -6,36 +6,9 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { schedules, clinics, doctors } from "@/db/schema";
+import { ScheduleInput, scheduleInputSchema } from "@/lib/validations/schedule-validations";
 
-const scheduleInputSchema = z
-  .object({
-    doctorId: z.uuid(),
-    clinicId: z.uuid(),
-    capacity: z.number().int().min(1, "Capacity must be at least 1"),
-    days: z
-      .array(z.number().int().min(0).max(6))
-      .min(1, "At least one day must be selected")
-      .refine(
-        (days) => new Set(days).size === days.length,
-        "Each day can only be selected once",
-      ),
-
-    startTime: z
-      .string()
-      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Invalid start time"),
-
-    endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Invalid end time"),
-
-    validFrom: z.string().date("Invalid valid from date"),
-
-    validUntil: z.string()
-  })
-  .refine((data) => data.startTime < data.endTime, {
-    message: "End time must be after start time",
-    path: ["endTime"],
-  });
-
-export type ScheduleInput = z.infer<typeof scheduleInputSchema>;
+const PATH = "/dashboard/schedules";
 
 export async function getAllSchedules({
   page = 1,
@@ -119,6 +92,33 @@ export async function createSchedule(input: ScheduleInput) {
   const data = scheduleInputSchema.parse(input);
 
   await db.transaction(async (tx) => {
+
+    await tx.select().from(schedules).where(
+      and(
+        eq(schedules.doctorId, data.doctorId),
+        eq(schedules.clinicId, data.clinicId),
+        eq(schedules.dayOfWeek, data.days[0]),
+        or(
+          and(
+            lte(schedules.startTime, data.startTime),
+            gte(schedules.endTime, data.startTime),
+          ),
+          and(
+            lte(schedules.startTime, data.endTime),
+            gte(schedules.endTime, data.endTime),
+          ),
+          and(
+            gte(schedules.startTime, data.startTime),
+            lte(schedules.endTime, data.endTime),
+          ),
+        ),
+      ),
+    ).then((existingSchedules) => {
+      if (existingSchedules.length > 0) {
+        throw new Error("Schedule conflict detected");
+      }
+    });
+
     await tx.insert(schedules).values(
       data.days.map((dayOfWeek) => ({
         doctorId: data.doctorId,
@@ -133,7 +133,7 @@ export async function createSchedule(input: ScheduleInput) {
     );
   });
 
-  revalidatePath("/dashboard/schedules");
+  revalidatePath(PATH);
 
   return {
     success: true,
@@ -145,6 +145,32 @@ export async function updateSchedule(id: string, input: ScheduleInput) {
 
   await db.transaction(async (tx) => {
     await tx.delete(schedules).where(eq(schedules.id, id));
+
+    await tx.select().from(schedules).where(
+      and(
+        eq(schedules.doctorId, data.doctorId),
+        eq(schedules.clinicId, data.clinicId),
+        eq(schedules.dayOfWeek, data.days[0]),
+        or(
+          and(
+            lte(schedules.startTime, data.startTime),
+            gte(schedules.endTime, data.startTime),
+          ),
+          and(
+            lte(schedules.startTime, data.endTime),
+            gte(schedules.endTime, data.endTime),
+          ),
+          and(
+            gte(schedules.startTime, data.startTime),
+            lte(schedules.endTime, data.endTime),
+          ),
+        ),
+      ),
+    ).then((existingSchedules) => {
+      if (existingSchedules.length > 0) {
+        throw new Error("Schedule conflict detected");
+      }
+    });
 
     await tx.insert(schedules).values(
       data.days.map((dayOfWeek) => ({
@@ -160,7 +186,7 @@ export async function updateSchedule(id: string, input: ScheduleInput) {
     );
   });
 
-  revalidatePath("/dashboard/schedules");
+  revalidatePath(PATH);
 
   return {
     success: true,
@@ -174,7 +200,7 @@ export async function deleteSchedule(id: string) {
 
   await db.delete(schedules).where(eq(schedules.id, validId));
 
-  revalidatePath("/dashboard/schedules");
+  revalidatePath(PATH);
 
   return {
     success: true,
