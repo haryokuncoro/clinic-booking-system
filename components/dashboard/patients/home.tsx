@@ -22,8 +22,9 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 type Patient = {
   id: string;
   name: string;
-  email: string;
-  phone: string;
+  email: string | null;
+  phone: string | null;
+  dateOfBirth: string | null;
   isActive: boolean;
 };
 
@@ -109,7 +110,7 @@ export default function PatientsHome({ initialPatients, total }: PatientsHomePro
 
   function handleEdit(patient: Patient) {
     return () => {
-      setDefaultValue({ id: patient.id, name: patient.name, email: patient.email, phone: patient.phone || "" });
+      setDefaultValue({ id: patient.id, name: patient.name, email: patient.email || "", phone: patient.phone || ""});
       setOpen(true);
     };
   }
