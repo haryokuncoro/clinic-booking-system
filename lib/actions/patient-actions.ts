@@ -13,7 +13,8 @@ type UpdatePatientInput = z.infer<typeof patientSchema>;
 
 type searchParams = {
   name?: string;
-  address?: string;
+  email?: string;
+  phone?: string;
   page?: number;
   limit?: number;
 };
@@ -22,6 +23,8 @@ const PATH = "/dashboard/patients";
 
 export async function getAllPatients({
   name,
+  email,
+  phone,
   page = 1,
   limit = 10,
 }: searchParams) {
@@ -42,6 +45,8 @@ export async function getAllPatients({
     .where(
       and(
         name ? ilike(patients.name, `%${name}%`) : undefined,
+        email ? ilike(user.email, `%${email}%`) : undefined,
+        phone ? ilike(patients.phone, `%${phone}%`) : undefined,
       )
     )
     .orderBy(patients.name)
@@ -110,11 +115,10 @@ export async function deactivatePatient(id: string) {
     if (!updatedPatient) {
       throw new Error("Patient not found");
     }
-
+    revalidatePath(PATH);
     return updatedPatient;
   });
 
-  revalidatePath(PATH);
   return patient;
 }
 
@@ -129,10 +133,9 @@ export async function activatePatient(id: string) {
     if (!updatedPatient) {
       throw new Error("Patient not found");
     }
-
+    revalidatePath(PATH);
     return updatedPatient;
   });
 
-  revalidatePath(PATH);
   return patient;
 }

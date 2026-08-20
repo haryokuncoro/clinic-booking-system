@@ -41,14 +41,14 @@ export default async function PatientsPage() {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Clinics</BreadcrumbPage>
+                  <BreadcrumbPage>Patients</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-          <PatientsHome patients={patients} />
+          <PatientsHome initialPatients={patients} />
         </div>
       </SidebarInset>
     </SidebarProvider>

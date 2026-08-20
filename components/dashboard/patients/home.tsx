@@ -1,5 +1,5 @@
 "use client"
-
+import { useRouter } from "next/navigation"
 import {
   Table,
   TableBody,
@@ -14,9 +14,9 @@ import { Field, FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
-import {createPatient, updatePatient, deactivatePatient, activatePatient } from "@/lib/actions/patient-actions"
+import {getAllPatients, createPatient, updatePatient, deactivatePatient, activatePatient } from "@/lib/actions/patient-actions"
 import { patientSchema } from "@/lib/validations/patient-validations";
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 type Patient = {
   id: string;
@@ -27,11 +27,16 @@ type Patient = {
 };
 
 type PatientsHomeProps = {
-  patients: Patient[];
+  initialPatients: Patient[];
 };
 
-export default function PatientsHome({ patients }: PatientsHomeProps) {
+export default function PatientsHome({ initialPatients }: PatientsHomeProps) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [patients, setPatients] = useState(initialPatients);
+  useEffect(() => {
+    setPatients(initialPatients);
+  }, [initialPatients]);
   const emptyPatient = { id: "", name: "", email: "", phone: ""  };
   const [defaultValue, setDefaultValue] = useState(emptyPatient);
   async function handleSubmit(e : React.FormEvent<HTMLFormElement>) {
@@ -64,6 +69,7 @@ export default function PatientsHome({ patients }: PatientsHomeProps) {
         try {
           await deactivatePatient(id);
           toast.success("Patient deactivated successfully!");
+          router.refresh();
         } catch (error) {
           toast.error("Failed to deactivate patient.");
           console.error(error);
@@ -78,6 +84,7 @@ export default function PatientsHome({ patients }: PatientsHomeProps) {
         try {
           await activatePatient(id);
           toast.success("Patient activated successfully!");
+          router.refresh();
         } catch (error) {
           toast.error("Failed to activate patient.");
           console.error(error);
@@ -93,12 +100,26 @@ export default function PatientsHome({ patients }: PatientsHomeProps) {
     };
   }
 
+  async function handleSearchSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const name = formData.get("name")?.toString().toLowerCase() || "";
+    const email = formData.get("email")?.toString().toLowerCase() || "";
+    const phone = formData.get("phone")?.toString().toLowerCase() || "";
+
+    const filteredPatients = await getAllPatients({ name, email, phone });
+    setPatients(filteredPatients);
+  }
+
   return (
     <>
     <Dialog open={open} onOpenChange={setOpen} >
-        <DialogTrigger onClick={() => setDefaultValue(emptyPatient)}  asChild>
-          <Button variant="outline">Add Patient</Button>
-        </DialogTrigger>
+        <div>
+          <DialogTrigger onClick={() => setDefaultValue(emptyPatient)}  asChild>
+            <Button>Add Patient</Button>
+          </DialogTrigger>
+        </div>
+        
         <DialogContent className="w-full">
           <form id="patient-form" onSubmit={handleSubmit}>
           <br />
@@ -126,8 +147,18 @@ export default function PatientsHome({ patients }: PatientsHomeProps) {
           </DialogFooter>
           </form>
         </DialogContent>
-       
     </Dialog>
+
+    <form id="patient-search-form" onSubmit={handleSearchSubmit}>
+      <div className="flex items-center gap-2 mb-4">
+      <Input type="text" name="name" placeholder="Search name..." />
+      <Input type="text" name="email" placeholder="Search email..." />
+      <Input type="text" name="phone" placeholder="Search phone..." />
+      <Button form="patient-search-form" type="submit">Search</Button>
+      <Button type="reset" onClick={() => setPatients(initialPatients)}>Reset</Button>
+      </div>
+    </form>
+
     <Table>
       <TableHeader>
         <TableRow>
