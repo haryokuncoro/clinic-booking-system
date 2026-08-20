@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { and, asc, count, eq, gte, inArray, lte } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { bookings, clinics, doctors, schedules, slots } from "@/db/schema";
+import { clinics, doctors, schedules, slots, bookings } from "@/db/schema";
 import {
   dateRangeSchema,
   generateSlotsForDateRangeSchema,
@@ -12,25 +12,34 @@ import {
   slotIdSchema,
 } from "@/lib/validations/slot-validations";
 
-
-const ACTIVE_BOOKING_STATUSES = [
-  "CONFIRMED",
-  "CHECKED_IN",
-  "COMPLETED",
-] as const;
-
+const ACTIVE_BOOKING_STATUSES = ["CONFIRMED", "CHECKED_IN"] as const;
 
 export async function getSlotsByDateRange(input: unknown) {
-  const { startDate, endDate, clinicId, doctorId, status, page, limit } =
-    dateRangeSchema.parse(input);
+  const {
+    startDate,
+    endDate,
+    clinicId,
+    doctorId,
+    status,
+    page,
+    limit,
+  } = dateRangeSchema.parse(input);
 
   const filters = and(
     gte(slots.date, startDate),
     lte(slots.date, endDate),
-    clinicId ? eq(schedules.clinicId, clinicId) : undefined,
-    doctorId ? eq(schedules.doctorId, doctorId) : undefined,
-    status ? eq(slots.status, status) : undefined,
+    clinicId
+      ? eq(schedules.clinicId, clinicId)
+      : undefined,
+    doctorId
+      ? eq(schedules.doctorId, doctorId)
+      : undefined,
+    status
+      ? eq(slots.status, status)
+      : undefined,
   );
+
+  const offset = (page - 1) * limit;
 
   const [slotList, [{ total }]] = await Promise.all([
     db
@@ -52,14 +61,26 @@ export async function getSlotsByDateRange(input: unknown) {
         bookingCount: count(bookings.id),
       })
       .from(slots)
-      .innerJoin(schedules, eq(slots.scheduleId, schedules.id))
-      .innerJoin(doctors, eq(schedules.doctorId, doctors.id))
-      .innerJoin(clinics, eq(schedules.clinicId, clinics.id))
+      .innerJoin(
+        schedules,
+        eq(slots.scheduleId, schedules.id),
+      )
+      .innerJoin(
+        doctors,
+        eq(schedules.doctorId, doctors.id),
+      )
+      .innerJoin(
+        clinics,
+        eq(schedules.clinicId, clinics.id),
+      )
       .leftJoin(
         bookings,
         and(
           eq(bookings.slotId, slots.id),
-          inArray(bookings.status, ACTIVE_BOOKING_STATUSES),
+          inArray(
+            bookings.status,
+            ACTIVE_BOOKING_STATUSES,
+          ),
         ),
       )
       .where(filters)
@@ -76,22 +97,31 @@ export async function getSlotsByDateRange(input: unknown) {
         clinics.id,
         clinics.name,
       )
-      .orderBy(asc(slots.date), asc(slots.startTime))
+      .orderBy(
+        asc(slots.date),
+        asc(slots.startTime),
+      )
       .limit(limit)
-      .offset((page - 1) * limit),
+      .offset(offset),
 
     db
       .select({
-        total: count(),
+        total: count(slots.id),
       })
       .from(slots)
-      .innerJoin(schedules, eq(slots.scheduleId, schedules.id))
+      .innerJoin(
+        schedules,
+        eq(slots.scheduleId, schedules.id),
+      )
       .where(filters),
   ]);
 
   const result = slotList.map((slot) => {
     const bookingCount = Number(slot.bookingCount);
-    const availableCapacity = Math.max(slot.capacity - bookingCount, 0);
+    const availableCapacity = Math.max(
+      slot.capacity - bookingCount,
+      0,
+    );
 
     return {
       ...slot,
@@ -115,11 +145,13 @@ export async function generateSlotsForDateRange(input: unknown) {
 
   const scheduleFilters = and(
     clinicId ? eq(schedules.clinicId, clinicId) : undefined,
-
     doctorId ? eq(schedules.doctorId, doctorId) : undefined,
   );
 
-  const scheduleList = await db.select().from(schedules).where(scheduleFilters);
+  const scheduleList = await db
+    .select()
+    .from(schedules)
+    .where(scheduleFilters);
 
   const values: Array<{
     scheduleId: string;
@@ -131,30 +163,36 @@ export async function generateSlotsForDateRange(input: unknown) {
   }> = [];
 
   const LIMIT_DAYS = 7;
-  let lastDate = endDate;
+
   for (const schedule of scheduleList) {
     const firstDate =
-      startDate > schedule.validFrom ? startDate : schedule.validFrom;
+      startDate > schedule.validFrom
+        ? startDate
+        : schedule.validFrom;
 
-    if (!schedule.validUntil) {
-      lastDate = addDays(firstDate, LIMIT_DAYS - 1);
-    } else {
-      lastDate = schedule.validUntil < endDate ? schedule.validUntil : endDate;
-    }
+    const lastDate = schedule.validUntil
+      ? schedule.validUntil < endDate
+        ? schedule.validUntil
+        : endDate
+      : addDays(firstDate, LIMIT_DAYS - 1);
 
-    for (let date = firstDate; date <= lastDate; date = addDays(date, 1)) {
+    for (
+      let date = firstDate;
+      date <= lastDate;
+      date = addDays(date, 1)
+    ) {
       if (getDayOfWeek(date) !== schedule.dayOfWeek) {
         continue;
       }
-        values.push({
-          scheduleId: schedule.id,
-          date,
-          startTime: schedule.startTime,
-          endTime: schedule.endTime,
-          capacity: schedule.capacity,
-          status: "AVAILABLE",
-        });
-      
+
+      values.push({
+        scheduleId: schedule.id,
+        date,
+        startTime: schedule.startTime,
+        endTime: schedule.endTime,
+        capacity: schedule.capacity,
+        status: "AVAILABLE",
+      });
     }
   }
 
@@ -165,7 +203,12 @@ export async function generateSlotsForDateRange(input: unknown) {
     };
   }
 
-  const result = await db.insert(slots).values(values);
+  const result = await db
+    .insert(slots)
+    .values(values)
+    .onConflictDoNothing({
+      target: [slots.scheduleId, slots.date],
+    });
 
   revalidatePath("/dashboard/slots");
 
@@ -206,33 +249,19 @@ export async function generateSlots(input: unknown) {
     throw new Error("Schedule start time must be before end time");
   }
 
-  const values: Array<{
-    scheduleId: string;
-    date: string;
-    startTime: string;
-    endTime: string;
-    capacity: number;
-    status: "AVAILABLE";
-  }> = [];
-
-    values.push({
+  const result = await db
+    .insert(slots)
+    .values({
       scheduleId: schedule.id,
       date,
       startTime: schedule.startTime,
       endTime: schedule.endTime,
       capacity: schedule.capacity,
       status: "AVAILABLE",
+    })
+    .onConflictDoNothing({
+      target: [slots.scheduleId, slots.date],
     });
-  
-
-  if (values.length === 0) {
-    return {
-      success: true,
-      created: 0,
-    };
-  }
-
-  const result = await db.insert(slots).values(values).onConflictDoNothing();
 
   revalidatePath("/dashboard/slots");
 

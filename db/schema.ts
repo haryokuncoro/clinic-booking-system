@@ -10,6 +10,7 @@ import {
   uuid,
   varchar,
   index,
+  unique,
 } from "drizzle-orm/pg-core";
 
 /* -------------------------------------------------------------------------- */
@@ -300,6 +301,11 @@ export const slots = pgTable(
       .notNull(),
   },
   (table) => [
+    unique("slot_schedule_date_unique").on(
+      table.scheduleId,
+      table.date,
+    ),
+
     index("slot_schedule_date_status_idx").on(
       table.scheduleId,
       table.date,
