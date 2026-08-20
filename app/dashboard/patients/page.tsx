@@ -17,7 +17,7 @@ import {
 import { getAllPatients } from "@/lib/actions/patient-actions"
 
 export default async function PatientsPage() {
-  const patients = await getAllPatients({
+  const { data: patients, total } = await getAllPatients({
     page: 1,
     limit: 10,
   })
@@ -48,7 +48,7 @@ export default async function PatientsPage() {
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-          <PatientsHome initialPatients={patients} />
+          <PatientsHome initialPatients={patients} total={total} />
         </div>
       </SidebarInset>
     </SidebarProvider>

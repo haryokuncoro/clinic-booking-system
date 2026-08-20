@@ -16,7 +16,8 @@ import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import {getAllPatients, createPatient, updatePatient, deactivatePatient, activatePatient } from "@/lib/actions/patient-actions"
 import { patientSchema } from "@/lib/validations/patient-validations";
-import { useEffect, useState } from "react"
+import { useTransition, useEffect, useState } from "react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 
 type Patient = {
   id: string;
@@ -28,15 +29,28 @@ type Patient = {
 
 type PatientsHomeProps = {
   initialPatients: Patient[];
+  total: number;
 };
+const PAGE_SIZE = 10;
 
-export default function PatientsHome({ initialPatients }: PatientsHomeProps) {
+export default function PatientsHome({ initialPatients, total }: PatientsHomeProps) {
   const router = useRouter();
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [patients, setPatients] = useState(initialPatients);
   useEffect(() => {
-    setPatients(initialPatients);
-  }, [initialPatients]);
+    startTransition(() => {
+      getAllPatients({ page, limit: PAGE_SIZE })
+        .then((result) => {
+          setPatients(result.data);
+        })
+        .catch((error) => {
+          console.error("Failed to fetch patients:", error);
+        });
+    });
+  }, [initialPatients, page]);
   const emptyPatient = { id: "", name: "", email: "", phone: ""  };
   const [defaultValue, setDefaultValue] = useState(emptyPatient);
   async function handleSubmit(e : React.FormEvent<HTMLFormElement>) {
@@ -194,6 +208,18 @@ export default function PatientsHome({ initialPatients }: PatientsHomeProps) {
         ))}
       </TableBody>
     </Table>
+
+     <div className="mt-4 flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Page {page} of {totalPages}</span>
+                    <div className="flex gap-2">
+                        <Button variant="outline" size="sm" disabled={page <= 1 || isPending} onClick={() => setPage((current) => current - 1)}>
+                            <ChevronLeft /> Previous
+                        </Button>
+                        <Button variant="outline" size="sm" disabled={page >= totalPages || isPending} onClick={() => setPage((current) => current + 1)}>
+                            Next <ChevronRight />
+                        </Button>
+                    </div>
+                </div>
     </>
   )
 }

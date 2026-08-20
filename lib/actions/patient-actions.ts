@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { patients, user } from "@/db/schema";
 import { auth } from "@/lib/auth";
-import { eq, and, ilike } from "drizzle-orm";
+import { eq, and, ilike, count } from "drizzle-orm";
 import z from "zod";
 import { patientSchema } from "@/lib/validations/patient-validations";
 
@@ -28,7 +28,13 @@ export async function getAllPatients({
   page = 1,
   limit = 10,
 }: searchParams) {
-  return await db
+  const where = and(
+    name ? ilike(patients.name, `%${name}%`) : undefined,
+    email ? ilike(user.email, `%${email}%`) : undefined,
+    phone ? ilike(patients.phone, `%${phone}%`) : undefined,
+  );
+  const [data, total] = await Promise.all([
+     await db
     .select(
       {
         id: patients.id,
@@ -44,14 +50,24 @@ export async function getAllPatients({
     .leftJoin(user, eq(patients.userId, user.id))
     .where(
       and(
-        name ? ilike(patients.name, `%${name}%`) : undefined,
-        email ? ilike(user.email, `%${email}%`) : undefined,
-        phone ? ilike(patients.phone, `%${phone}%`) : undefined,
+        ...(where ? [where] : []),
       )
     )
     .orderBy(patients.name)
     .limit(limit)
-    .offset((page - 1) * limit);
+    .offset((page - 1) * limit),
+    await db
+      .select({ count: count() })
+      .from(patients)
+      .leftJoin(user, eq(patients.userId, user.id))
+      .where(
+        and(
+          ...(where ? [where] : []),
+        )
+      )
+      .then((result) => result[0]?.count ?? 0),
+  ]);
+  return { data, total };
 }
 
 export async function createPatient(data: CreatePatientInput) {
