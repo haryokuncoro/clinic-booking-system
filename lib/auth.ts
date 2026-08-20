@@ -3,6 +3,7 @@ import { nextCookies } from "better-auth/next-js";
 import * as schema from "@/db/schema";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "@/db"; 
+import { admin } from "better-auth/plugins";
 
 export const auth = betterAuth({
     emailAndPassword:{
@@ -12,5 +13,5 @@ export const auth = betterAuth({
         provider: "pg", 
         schema,
     }),
-    plugins: [nextCookies()],
+    plugins: [nextCookies(), admin()],
 });
