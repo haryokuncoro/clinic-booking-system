@@ -7,6 +7,8 @@ import {
   slots,
   patients,
   bookings,
+  user,
+  account,
 } from "@/db/schema";
 
 
@@ -58,9 +60,24 @@ function getDatesInRange(
   return dates;
 }
 
+async function truncateAll() {
+  console.log("🧹 Truncating all tables...");
+  await db.transaction(async (tx) => { 
+    await tx.delete(bookings).execute();
+    await tx.delete(slots).execute();
+    await tx.delete(schedules).execute();
+    await tx.delete(doctors).execute();
+    await tx.delete(patients).execute();
+    await tx.delete(clinics).execute();
+    await tx.delete(account).execute();
+    await tx.delete(user).execute();
+  });
+  console.log("🧹 All tables truncated.");
+}
+
 async function seed() {
   console.log("🌱 Starting seed...");
-
+  await truncateAll();
 
   /* ------------------------------------------------------------------------ */
   /* 2. Clinics                                                               */
