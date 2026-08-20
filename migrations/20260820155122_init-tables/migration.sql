@@ -100,7 +100,8 @@ CREATE TABLE "slot" (
 	"capacity" integer NOT NULL,
 	"status" "slot_status" DEFAULT 'AVAILABLE'::"slot_status" NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
-	"updated_at" timestamp DEFAULT now() NOT NULL
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "slot_schedule_date_unique" UNIQUE("schedule_id","date")
 );
 --> statement-breakpoint
 CREATE TABLE "user" (

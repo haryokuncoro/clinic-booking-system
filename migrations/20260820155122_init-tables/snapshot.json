@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "ae468bed-67ea-4286-af74-f133f23762ce",
+  "id": "3df8136e-1690-4fb9-8b7d-be896bb46f87",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -1893,6 +1893,18 @@
       "schema": "public",
       "table": "verification",
       "entityType": "pks"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "schedule_id",
+        "date"
+      ],
+      "nullsNotDistinct": false,
+      "name": "slot_schedule_date_unique",
+      "entityType": "uniques",
+      "schema": "public",
+      "table": "slot"
     },
     {
       "nameExplicit": false,
