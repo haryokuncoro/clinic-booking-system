@@ -8,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog"
+import { Dialog, DialogTrigger, DialogContent, DialogFooter, DialogClose } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -26,7 +26,7 @@ type ClinicsHomeProps = {
 
 export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
   const [open, setOpen] = useState(false);
-  const emptyClinic = { id: "", name: "", address: "", phone: "" };
+  const emptyClinic = { id: "", name: "", address: "", phone: ""  };
   const [defaultValue, setDefaultValue] = useState(emptyClinic);
   function handleSubmit(e : React.FormEvent<HTMLFormElement>) {
       e.preventDefault()
@@ -68,7 +68,7 @@ export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
 
   function handleEdit(clinic: SelectClinic) {
     return () => {
-      setDefaultValue({ id: clinic.id, name: clinic.name, address: clinic.address, phone: clinic.phone });
+      setDefaultValue({ id: clinic.id, name: clinic.name, address: clinic.address, phone: clinic.phone || "" });
       setOpen(true);
     };
   }
@@ -77,15 +77,11 @@ export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
     <>
     <Dialog open={open} onOpenChange={setOpen} >
         <DialogTrigger onClick={() => setDefaultValue(emptyClinic)}  asChild>
-          <Button variant="outline">Open Dialog</Button>
+          <Button variant="outline">Add Clinic</Button>
         </DialogTrigger>
         <DialogContent className="w-full">
           <form id="clinic-form-abc" onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogDescription>
-              Add or Update Clinic Information
-            </DialogDescription>
-          </DialogHeader>
+          <br />
           <FieldGroup>
             <Field>
               <Label htmlFor="name-1">Name</Label>
@@ -100,7 +96,8 @@ export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
               <Textarea id="address-1" value={defaultValue.address} onChange={(e) => setDefaultValue({ ...defaultValue, address: e.target.value })} name="address"  />
             </Field>
           </FieldGroup>
-          <DialogFooter>
+          <hr className="my-4 border-t border-gray-200" />
+           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Cancel</Button>
             </DialogClose>
@@ -108,6 +105,7 @@ export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
           </DialogFooter>
           </form>
         </DialogContent>
+       
     </Dialog>
     <Table>
       <TableHeader>
