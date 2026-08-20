@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { SelectClinic, SelectDoctor} from "@/db/schema";
+import { SelectClinic} from "@/db/schema";
 import { toast } from "sonner"
 import { useState } from "react"  
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -21,12 +21,30 @@ import { doctorSchema } from "@/lib/validations/doctor-validations"
 import {createDoctor, updateDoctor, deactivateDoctor, activateDoctor} from "@/lib/actions/doctor-actions"
 import {specialtyEnum} from "@/db/schema"
 
-type DoctorsHomeProps = {
-  clinics: SelectClinic[];
-  doctors?: SelectDoctor[];
+type Doctor = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  specialty: string;
+  status: boolean;
+  user: {
+    id: string;
+    email: string;
+  };
+  isActive: boolean;
+  clinic: {
+    id: string;
+    name: string;
+  };
 };
 
-export default function DoctorsHome({ clinics, doctors }: DoctorsHomeProps) {
+type DoctorsHomeProps = {
+  clinics: SelectClinic[];
+  doctors?: Doctor[];
+};
+
+export default function DoctorsHome({ clinics, doctors=[] }: DoctorsHomeProps) {
   const [open, setOpen] = useState(false);
   const emptyClinic = { 
     id: "", 
@@ -96,9 +114,9 @@ export default function DoctorsHome({ clinics, doctors }: DoctorsHomeProps) {
     };
   }
 
-  function handleEdit( doctor: SelectDoctor) {
+  function handleEdit( doctor: Doctor) {
     return () => {
-      setDefaultValue({ id: doctor.id, userId: doctor.userId, clinicId: doctor.clinicId, clinicName: doctor.clinic.name, name: doctor.name, email: doctor.user.email, phone: doctor.phone, specialty: doctor.specialty, isActive: doctor.isActive });
+      setDefaultValue({ id: doctor.id, userId: doctor.user.id, clinicId: doctor.clinic.id, clinicName: doctor.clinic.name, name: doctor.name, email: doctor.user.email, phone: doctor.phone, specialty: doctor.specialty, isActive: doctor.isActive });
       setOpen(true);
     };
   }
