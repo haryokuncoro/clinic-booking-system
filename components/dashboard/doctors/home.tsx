@@ -59,7 +59,7 @@ export default function DoctorsHome({ clinics, doctors=[] }: DoctorsHomeProps) {
 
   };
   const [defaultValue, setDefaultValue] = useState(emptyClinic);
-  function handleSubmit(e : React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e : React.FormEvent<HTMLFormElement>) {
       e.preventDefault()
       const formData = Object.fromEntries(new FormData(e.currentTarget).entries());
       console.log("Form Data:", formData);
@@ -72,10 +72,10 @@ export default function DoctorsHome({ clinics, doctors=[] }: DoctorsHomeProps) {
       }
       try {
         if (defaultValue.id) {
-          updateDoctor(defaultValue.id, result.data);
+          await updateDoctor(defaultValue.id, result.data);
           toast.success("Doctor information updated successfully!");
         } else {
-          createDoctor(result.data);
+          await createDoctor(result.data);
           toast.success("Doctor information saved successfully!");
         }
         setOpen(false);
@@ -86,10 +86,10 @@ export default function DoctorsHome({ clinics, doctors=[] }: DoctorsHomeProps) {
   }
 
   function handleDeactivate(id: string) {
-    return () => {
+    return async () => {
       if (confirm("Are you sure you want to deactivate this doctor?")) {
         try {
-        deactivateDoctor(id);
+        await deactivateDoctor(id);
         toast.success("Doctor deleted successfully!");
         } catch (error) {
           toast.error("Failed to deactivate doctor.");
@@ -101,10 +101,10 @@ export default function DoctorsHome({ clinics, doctors=[] }: DoctorsHomeProps) {
 
 
   function handleActivate(id: string) {
-    return () => {
+    return async () => {
       if (confirm("Are you sure you want to activate this doctor?")) {
         try {
-        activateDoctor(id);
+        await activateDoctor(id);
         toast.success("Doctor activated successfully!");
         } catch (error) {
           toast.error("Failed to activate doctor.");
@@ -226,7 +226,7 @@ export default function DoctorsHome({ clinics, doctors=[] }: DoctorsHomeProps) {
             <TableCell>{doctor.user.email}</TableCell>
             <TableCell>{doctor.clinic.name}</TableCell>
             <TableCell>{doctor.specialty}</TableCell>
-            <TableCell>{doctor.status ? "Active" : "Inactive"}</TableCell>
+            <TableCell>{doctor.status ? <p className="text-primary">Active</p> : <p className="text-destructive">Inactive</p>}</TableCell>
             <TableCell className="text-right">
               <Button onClick={handleEdit(doctor)} variant="ghost" size="sm">
                 Edit
