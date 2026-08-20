@@ -122,7 +122,7 @@ export default function PatientsHome({ initialPatients, total }: PatientsHomePro
     const phone = formData.get("phone")?.toString().toLowerCase() || "";
 
     const filteredPatients = await getAllPatients({ name, email, phone });
-    setPatients(filteredPatients);
+    setPatients(filteredPatients.data);
   }
 
   return (
