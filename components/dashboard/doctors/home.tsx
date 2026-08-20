@@ -124,9 +124,12 @@ export default function DoctorsHome({ clinics, doctors=[] }: DoctorsHomeProps) {
   return (
     <>
     <Dialog open={open} onOpenChange={setOpen} >
+        <div>
         <DialogTrigger onClick={() => setDefaultValue(emptyClinic)}  asChild>
-          <Button variant="outline">Add Doctor</Button>
+          <Button>Add Doctor</Button>
         </DialogTrigger>
+        </div>
+        
         <DialogContent className="w-full">
           <form id="clinic-form-abc" onSubmit={handleSubmit}>
           <br />
@@ -157,19 +160,6 @@ export default function DoctorsHome({ clinics, doctors=[] }: DoctorsHomeProps) {
 
             </Field>  
             <Field>
-              <Label htmlFor="name-1">Name</Label>
-              <Input id="name-1" value={defaultValue.name} onChange={(e) => setDefaultValue({ ...defaultValue, name: e.target.value })} type="text" name="name"  />
-            </Field>
-            <Field>
-              <Label htmlFor="name-1">Email</Label>
-              <Input id="email-1" value={defaultValue.email} onChange={(e) => setDefaultValue({ ...defaultValue, email: e.target.value })} type="text" name="email"  />
-            </Field>
-            
-            <Field>
-              <Label htmlFor="phone-1">Phone</Label>
-              <Input id="phone-1" value={defaultValue.phone} onChange={(e) => setDefaultValue({ ...defaultValue, phone: e.target.value })} type="text" name="phone"  />
-            </Field>
-            <Field>
               <Label htmlFor="specialty-1">Specialty</Label>
               <Select
                 value={defaultValue.specialty}
@@ -193,6 +183,20 @@ export default function DoctorsHome({ clinics, doctors=[] }: DoctorsHomeProps) {
               </Select>
                 <input type="hidden" name="specialty" value={defaultValue.specialty} />
             </Field>
+            <Field>
+              <Label htmlFor="name-1">Name</Label>
+              <Input id="name-1" value={defaultValue.name} onChange={(e) => setDefaultValue({ ...defaultValue, name: e.target.value })} type="text" name="name"  />
+            </Field>
+            <Field>
+              <Label htmlFor="name-1">Email</Label>
+              <Input id="email-1" value={defaultValue.email} onChange={(e) => setDefaultValue({ ...defaultValue, email: e.target.value })} type="text" name="email"  />
+            </Field>
+            
+            <Field>
+              <Label htmlFor="phone-1">Phone</Label>
+              <Input id="phone-1" value={defaultValue.phone} onChange={(e) => setDefaultValue({ ...defaultValue, phone: e.target.value })} type="text" name="phone"  />
+            </Field>
+            
            
 
             

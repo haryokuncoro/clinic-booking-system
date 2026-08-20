@@ -19,7 +19,6 @@ import { toast } from "sonner"
 import {createClinic, updateClinic, deleteClinic } from "@/lib/actions/clinic-actions"
 import { clinicSchema } from "@/lib/validations/clinic-validations";
 import { useState } from "react"
-import { Pagination, PaginationContent, PaginationItem, PaginationPrevious, PaginationLink, PaginationEllipsis, PaginationNext } from "@/components/ui/pagination"
 
 type ClinicsHomeProps = {
   clinics: SelectClinic[];
@@ -77,9 +76,9 @@ export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
   return (
     <>
     <Dialog open={open} onOpenChange={setOpen} >
-        <div className="flex justify-end">
+        <div>
            <DialogTrigger onClick={() => setDefaultValue(emptyClinic)}  asChild>
-          <Button variant="outline">Add Clinic</Button>
+          <Button>Add Clinic</Button>
         </DialogTrigger>
         </div>
        
@@ -112,12 +111,7 @@ export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
        
     </Dialog>
 
-    <form id="search-form">
-      <div className="flex items-center space-x-2 mb-6">
-      <Input id="search" type="text" name="search" placeholder="Search clinics Name or Location..." />
-      <Button type="submit" form="search-form">Search</Button>
-      </div>
-    </form>
+  
 
     <Table>
       <TableHeader>
@@ -146,30 +140,7 @@ export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
         ))}
       </TableBody>
     </Table>
-    <Pagination>
-  <PaginationContent>
-    <PaginationItem>
-      <PaginationPrevious href="#" />
-    </PaginationItem>
-    <PaginationItem>
-      <PaginationLink href="#">1</PaginationLink>
-    </PaginationItem>
-    <PaginationItem>
-      <PaginationLink href="#" isActive>
-        2
-      </PaginationLink>
-    </PaginationItem>
-    <PaginationItem>
-      <PaginationLink href="#">3</PaginationLink>
-    </PaginationItem>
-    <PaginationItem>
-      <PaginationEllipsis />
-    </PaginationItem>
-    <PaginationItem>
-      <PaginationNext href="#" />
-    </PaginationItem>
-  </PaginationContent>
-</Pagination> 
+    
     </>
   )
 }
