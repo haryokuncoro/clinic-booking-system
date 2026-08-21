@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
     cancelBooking,
+    checkInBooking,
     completeBooking,
     getBookings,
     markBookingNoShow,
@@ -46,7 +47,7 @@ const statusLabels = {
 
 function statusVariant(status: Booking["status"]) {
     if (status === "CANCELLED" || status === "NO_SHOW") return "destructive" as const;
-    if (status === "COMPLETED") return "secondary" as const;
+    if (status === "COMPLETED") return "default" as const;
     return "default" as const;
 }
 
@@ -189,9 +190,10 @@ export default function BookingsHome({ bookings: initialBookings, pagination: in
                                     <TableCell className="text-right">
                                         {(booking.status === "CONFIRMED" || booking.status === "CHECKED_IN") && (
                                             <div className="flex justify-end gap-1">
-                                                <Button variant="ghost" size="sm" disabled={isPending} onClick={() => setBookingToCancel(booking)}>Cancel</Button>
-                                                <Button variant="ghost" size="sm" disabled={isPending} onClick={() => handleBookingStatusChange(completeBooking, booking)}>Complete</Button>
-                                                <Button variant="ghost" size="sm" disabled={isPending} onClick={() => handleBookingStatusChange(markBookingNoShow, booking)}>No-show</Button>
+                                                <Button variant="secondary" size="sm" disabled={isPending} onClick={() => handleBookingStatusChange(checkInBooking, booking)}>Check-in</Button>
+                                                <Button variant="secondary" size="sm" disabled={isPending} onClick={() => setBookingToCancel(booking)}>Cancel</Button>
+                                                <Button variant="secondary" size="sm" disabled={isPending} onClick={() => handleBookingStatusChange(completeBooking, booking)}>Complete</Button>
+                                                <Button variant="secondary" size="sm" disabled={isPending} onClick={() => handleBookingStatusChange(markBookingNoShow, booking)}>No-show</Button>
                                             </div>
                                         )}
                                     </TableCell>
