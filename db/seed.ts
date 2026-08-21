@@ -20,13 +20,14 @@ async function createAuthUser(
   name: string,
   email: string,
   password: string,
+  role: "user" | "admin" = "user",
 ) {
   const result = await auth.api.createUser({
     body: {
       name,
       email,
       password,
-      role: "user"
+      role,
     },
   });
 
@@ -37,28 +38,6 @@ async function createAuthUser(
   return result.user;
 }
 
-
-function getDatesInRange(
-  from: string,
-  until: string,
-) {
-  const dates: string[] = [];
-
-  const current = new Date(`${from}T00:00:00`);
-  const end = new Date(`${until}T00:00:00`);
-
-  while (current <= end) {
-    dates.push(
-      current.toISOString().slice(0, 10),
-    );
-
-    current.setDate(
-      current.getDate() + 1,
-    );
-  }
-
-  return dates;
-}
 
 async function truncateAll() {
   console.log("🧹 Truncating all tables...");
@@ -78,6 +57,15 @@ async function truncateAll() {
 async function seed() {
   console.log("🌱 Starting seed...");
   await truncateAll();
+
+  //create admin
+  await createAuthUser(
+    "Admin",
+    "admin@mail.com",
+    "Password123",
+    "admin"
+  );
+
 
   /* ------------------------------------------------------------------------ */
   /* 2. Clinics                                                               */

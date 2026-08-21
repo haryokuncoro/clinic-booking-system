@@ -20,6 +20,9 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { ChevronsUpDownIcon,  LogOutIcon } from "lucide-react"
+import { Button } from "../ui/button"
+import { signOut } from "@/lib/actions/auth"
+import {useRouter} from "next/navigation"
 
 export function NavUser({
   user,
@@ -31,6 +34,13 @@ export function NavUser({
   }
 }) {
   const { isMobile } = useSidebar()
+  const router = useRouter()
+
+  async function handleSignOut() {
+    await signOut()
+    router.push("/dashboard/login")
+    router.refresh()
+  }
 
   return (
     <SidebarMenu>
@@ -71,7 +81,7 @@ export function NavUser({
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
+            <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
               <LogOutIcon
               />
               Log out
