@@ -231,7 +231,7 @@ export default function DoctorsHome({ clinics, doctors=[] }: DoctorsHomeProps) {
             <TableCell>{doctor.specialty}</TableCell>
             <TableCell>{doctor.isActive ? <p className="text-primary">Active</p> : <p className="text-destructive">Inactive</p>}</TableCell>
             <TableCell className="text-right">
-              <Button onClick={handleEdit(doctor)} variant="ghost" size="sm">
+              <Button onClick={handleEdit(doctor)} variant="secondary" size="sm">
                 Edit
               </Button>
               

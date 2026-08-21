@@ -129,7 +129,7 @@ export default function ClinicsHome({ clinics }: ClinicsHomeProps) {
             <TableCell>{clinic.address}</TableCell>
             <TableCell>{clinic.phone}</TableCell>
             <TableCell className="text-right">
-              <Button onClick={handleEdit(clinic)} variant="ghost" size="sm">
+              <Button onClick={handleEdit(clinic)} variant="secondary" size="sm">
                 Edit
               </Button>
               <Button onClick={handleDelete(clinic.id)}  variant="destructive" size="sm">

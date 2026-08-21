@@ -163,7 +163,7 @@ export default function SchedulesHome({ schedules, formData }: Props) {
 
                                     <TableCell className="text-right">
                                         <Button
-                                            variant="ghost"
+                                            variant="secondary"
                                             size="sm"
                                             onClick={() => openEditDialog(schedule)}
                                         >
@@ -171,7 +171,7 @@ export default function SchedulesHome({ schedules, formData }: Props) {
                                         </Button>
 
                                         <Button
-                                            variant="ghost"
+                                            variant="destructive"
                                             size="sm"
                                             onClick={async () => {
                                                 const { deleteSchedule } = await import("@/lib/actions/schedule-actions");

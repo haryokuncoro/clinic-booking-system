@@ -109,7 +109,7 @@ export default function SlotsHome({
                     </div>
                     <Button onClick={handleGenerate} disabled={isPending || !startDate || !endDate}>
                         <CalendarDays />
-                        {isPending ? "Working..." : "Generate Slots"}
+                        {isPending ? "Working..." : "Generate Slots for Below Date Range"}
                     </Button>
                 </div>
 
@@ -126,7 +126,6 @@ export default function SlotsHome({
                         <option value="">All statuses</option>
                         <option value="AVAILABLE">Available</option>
                         <option value="FULL">Full</option>
-                        <option value="BLOCKED">Blocked</option>
                     </select>
                     <Input type="date" value={startDate} onChange={(event) => { setStartDate(event.target.value); resetPage(); }} aria-label="Start date" />
                     <Input type="date" value={endDate} onChange={(event) => { setEndDate(event.target.value); resetPage(); }} aria-label="End date" />

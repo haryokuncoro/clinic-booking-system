@@ -192,7 +192,7 @@ export default function PatientsHome({ initialPatients, total }: PatientsHomePro
             <TableCell>{patient.phone}</TableCell>
             <TableCell>{patient.isActive ? <p className="text-green-700">Active</p> : <p className="text-red-500">Inactive</p>}</TableCell>
             <TableCell className="text-right">
-              <Button onClick={handleEdit(patient)} variant="ghost" size="sm">
+              <Button onClick={handleEdit(patient)} variant="secondary" size="sm">
                 Edit
               </Button>
               {patient.isActive ? (
