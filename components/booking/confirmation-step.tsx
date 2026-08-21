@@ -1,6 +1,5 @@
 "use client";
-import { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -12,6 +11,9 @@ export default function ConfirmationStep({
   doctor,
   slot,
   patient,
+  bookingCode,
+  submitting,
+  error,
   onConfirm,
   onReset,
 }: {
@@ -19,12 +21,13 @@ export default function ConfirmationStep({
   doctor?: Doctor;
   slot?: Slot;
   patient: BookingState["patient"];
+  bookingCode: string | null;
+  submitting: boolean;
+  error: string | null;
   onConfirm: () => void;
   onReset: () => void;
 }) {
-  const [confirmed, setConfirmed] = useState(false);
-
-  if (confirmed) {
+  if (bookingCode) {
     return (
       <div className="px-6 py-12 text-center sm:px-12">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
@@ -45,7 +48,7 @@ export default function ConfirmationStep({
           </p>
 
           <p className="mt-1 text-2xl font-bold tracking-wider">
-            CLN-20260817-000123
+            {bookingCode}
           </p>
         </div>
 
@@ -82,13 +85,8 @@ export default function ConfirmationStep({
         />
 
         <SummaryRow
-          label="Date"
-          value="Monday, 17 August 2026"
-        />
-
-        <SummaryRow
           label="Time"
-          value={slot?.time ?? "-"}
+          value={slot ? `${slot.startTime.slice(0, 5)} - ${slot.endTime.slice(0, 5)}` : "-"}
         />
 
         <SummaryRow
@@ -104,14 +102,17 @@ export default function ConfirmationStep({
           Please arrive 10 minutes before your appointment.
         </div>
 
+        {error && (
+          <p className="text-sm text-destructive">{error}</p>
+        )}
+
         <Button
           size="lg"
           className="w-full"
-          onClick={() => {
-            onConfirm();
-            setConfirmed(true);
-          }}
+          disabled={submitting}
+          onClick={onConfirm}
         >
+          {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Confirm Booking
         </Button>
       </CardContent>

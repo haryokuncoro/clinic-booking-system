@@ -1,14 +1,16 @@
-import { Clock3, MapPin } from "lucide-react";
+import { MapPin, Phone } from "lucide-react";
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
-import { clinics } from "./booking-flow";
+import type { Clinic } from "@/app/book/page";
 
 
 export default function ClinicStep({
+  clinics,
   value,
   onChange,
 }: {
+  clinics: Clinic[];
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -54,8 +56,8 @@ export default function ClinicStep({
                     </div>
 
                     <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-                      <Clock3 className="h-4 w-4" />
-                      {clinic.hours}
+                      <Phone className="h-4 w-4" />
+                      {clinic.phone ? clinic.phone : "No phone number available"}
                     </div>
                   </div>
                 </div>

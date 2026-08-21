@@ -1,37 +1,86 @@
 "use client";
 
-import { useState } from "react";
-import { CalendarDays, Clock3 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CalendarDays, Clock3, Loader2 } from "lucide-react";
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
-const slots = [
-  { id: "slot-1", time: "09:00 AM", available: true },
-  { id: "slot-2", time: "10:00 AM", available: false },
-  { id: "slot-3", time: "11:00 AM", available: true },
-  { id: "slot-4", time: "01:00 PM", available: true },
-  { id: "slot-5", time: "02:00 PM", available: false },
-  { id: "slot-6", time: "03:00 PM", available: true },
-];
+import { getAvailableBookingSlots } from "@/lib/actions/booking-actions";
+import type { Slot } from "./booking-flow";
+
+const DAYS_AHEAD = 7;
+
+function formatTime(time: string) {
+  return time.slice(0, 5);
+}
 
 export default function ScheduleStep({
+  clinicId,
+  doctorId,
+  slots,
+  onSlotsChange,
   value,
   onChange,
 }: {
+  clinicId: string;
+  doctorId: string;
+  slots: Slot[];
+  onSlotsChange: (slots: Slot[]) => void;
   value: string;
   onChange: (value: string) => void;
 }) {
-  const dates = [
-    { day: "Mon", date: "17", full: "17 Aug 2026" },
-    { day: "Tue", date: "18", full: "18 Aug 2026" },
-    { day: "Wed", date: "19", full: "19 Aug 2026" },
-    { day: "Thu", date: "20", full: "20 Aug 2026" },
-    { day: "Fri", date: "21", full: "21 Aug 2026" },
-  ];
+  const dates = useMemo(() => {
+    const result: { day: string; date: string; full: string }[] = [];
 
-  const [selectedDate, setSelectedDate] = useState(
-    dates[0].full,
-  );
+    for (let i = 0; i < DAYS_AHEAD; i++) {
+      const current = new Date();
+      current.setDate(current.getDate() + i);
+
+      result.push({
+        day: current.toLocaleDateString("en-US", { weekday: "short" }),
+        date: current.toLocaleDateString("en-US", { day: "2-digit" }),
+        full: current.toISOString().slice(0, 10),
+      });
+    }
+
+    return result;
+  }, []);
+
+  const [selectedDate, setSelectedDate] = useState(dates[0].full);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!doctorId) {
+      onSlotsChange([]);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    getAvailableBookingSlots({ doctorId, clinicId, date: selectedDate })
+      .then((result) => {
+        if (cancelled) return;
+        onSlotsChange(result);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(
+          err instanceof Error ? err.message : "Failed to load slots",
+        );
+        onSlotsChange([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doctorId, clinicId, selectedDate]);
 
   return (
     <>
@@ -51,7 +100,7 @@ export default function ScheduleStep({
             </span>
           </div>
 
-          <div className="grid grid-cols-5 gap-2">
+          <div className="grid grid-cols-5 gap-2 sm:grid-cols-7">
             {dates.map((date) => {
               const active = selectedDate === date.full;
 
@@ -59,11 +108,14 @@ export default function ScheduleStep({
                 <button
                   key={date.full}
                   type="button"
-                  onClick={() => setSelectedDate(date.full)}
+                  onClick={() => {
+                    setSelectedDate(date.full);
+                    onChange("");
+                  }}
                   className={cn(
                     "rounded-xl border p-3 text-center transition-colors",
                     active &&
-                      "border-primary bg-primary text-primary-foreground",
+                    "border-primary bg-primary text-primary-foreground",
                   )}
                 >
                   <div className="text-xs">{date.day}</div>
@@ -84,36 +136,52 @@ export default function ScheduleStep({
             </span>
           </div>
 
-          <RadioGroup
-            value={value}
-            onValueChange={onChange}
-            className="grid grid-cols-2 gap-3 sm:grid-cols-4"
-          >
-            {slots.map((slot) => (
-              <label
-                key={slot.id}
-                htmlFor={slot.id}
-                className={cn(
-                  "flex cursor-pointer items-center justify-center rounded-lg border p-3",
-                  !slot.available &&
-                    "cursor-not-allowed opacity-40",
-                  value === slot.id &&
-                    "border-primary bg-primary/5",
-                )}
-              >
-                <RadioGroupItem
-                  value={slot.id}
-                  id={slot.id}
-                  disabled={!slot.available}
-                  className="sr-only"
-                />
+          {loading && (
+            <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Loading available slots...
+            </div>
+          )}
 
-                <span className="text-sm font-medium">
-                  {slot.time}
-                </span>
-              </label>
-            ))}
-          </RadioGroup>
+          {!loading && error && (
+            <p className="py-6 text-sm text-destructive">{error}</p>
+          )}
+
+          {!loading && !error && slots.length === 0 && (
+            <p className="py-6 text-sm text-muted-foreground">
+              No available slots for this date. Try another date.
+            </p>
+          )}
+
+          {!loading && !error && slots.length > 0 && (
+            <RadioGroup
+              value={value}
+              onValueChange={onChange}
+              className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+            >
+              {slots.map((slot) => (
+                <label
+                  key={slot.id}
+                  htmlFor={slot.id}
+                  className={cn(
+                    "flex cursor-pointer items-center justify-center rounded-lg border p-3",
+                    value === slot.id &&
+                    "border-primary bg-primary/5",
+                  )}
+                >
+                  <RadioGroupItem
+                    value={slot.id}
+                    id={slot.id}
+                    className="sr-only"
+                  />
+
+                  <span className="text-sm font-medium">
+                    {formatTime(slot.startTime)}
+                  </span>
+                </label>
+              ))}
+            </RadioGroup>
+          )}
         </div>
       </CardContent>
     </>

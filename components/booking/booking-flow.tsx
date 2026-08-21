@@ -18,28 +18,19 @@ import DoctorStep from "./doctor-step";
 import ScheduleStep from "./schedule-step";
 import PatientStep from "./patient-step";
 import ConfirmationStep from "./confirmation-step";
+import { submitPublicBooking } from "@/lib/actions/booking-actions";
+import type { Clinic, Doctor } from "@/app/book/page";
+
+export type { Clinic, Doctor };
 
 type Step = 1 | 2 | 3 | 4 | 5;
 
-export type Clinic = {
-  id: string;
-  name: string;
-  address: string;
-  hours: string;
-};
-
-export type Doctor = {
-  id: string;
-  name: string;
-  specialty: string;
-  experience: string;
-  rating: number;
-};
-
 export type Slot = {
   id: string;
-  time: string;
-  available: boolean;
+  startTime: string;
+  endTime: string;
+  capacity: number;
+  clinicName: string;
 };
 
 export type BookingState = {
@@ -53,56 +44,6 @@ export type BookingState = {
   };
 };
 
-export const clinics: Clinic[] = [
-  {
-    id: "clinic-1",
-    name: "ClinicCare Jakarta",
-    address: "Jl. Sudirman No. 123, Jakarta",
-    hours: "08:00 - 20:00",
-  },
-  {
-    id: "clinic-2",
-    name: "ClinicCare South Jakarta",
-    address: "Jl. Kemang Raya No. 45, Jakarta",
-    hours: "08:00 - 18:00",
-  },
-];
-
-export const doctors: Doctor[] = [
-  {
-    id: "doctor-1",
-    name: "dr. Budi Santoso",
-    specialty: "General Practitioner",
-    experience: "8 years experience",
-    rating: 4.9,
-  },
-  {
-    id: "doctor-2",
-    name: "dr. Sarah Wijaya",
-    specialty: "Pediatrician",
-    experience: "10 years experience",
-    rating: 4.9,
-  },
-  {
-    id: "doctor-3",
-    name: "drg. Andi Pratama",
-    specialty: "Dentist",
-    experience: "7 years experience",
-    rating: 4.8,
-  },
-];
-
-export const slots: Slot[] = [
-  { id: "slot-1", time: "09:00", available: true },
-  { id: "slot-2", time: "09:30", available: true },
-  { id: "slot-3", time: "10:00", available: false },
-  { id: "slot-4", time: "10:30", available: true },
-  { id: "slot-5", time: "11:00", available: true },
-  { id: "slot-6", time: "11:30", available: false },
-  { id: "slot-7", time: "13:00", available: true },
-  { id: "slot-8", time: "13:30", available: true },
-];
-
 export const stepLabels = [
   "Clinic",
   "Doctor",
@@ -111,8 +52,12 @@ export const stepLabels = [
   "Confirm",
 ];
 
-export function BookingFlow() {
+export function BookingFlow({ clinics, doctors }: { clinics: Clinic[]; doctors: Doctor[] }) {
   const [step, setStep] = useState<Step>(1);
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [bookingCode, setBookingCode] = useState<string | null>(null);
 
   const [booking, setBooking] = useState<BookingState>({
     clinicId: "",
@@ -127,6 +72,10 @@ export function BookingFlow() {
 
   const selectedClinic = clinics.find(
     (clinic) => clinic.id === booking.clinicId,
+  );
+
+  const doctorsForClinic = doctors.filter(
+    (doctor) => doctor.clinicId === booking.clinicId,
   );
 
   const selectedDoctor = doctors.find(
@@ -187,7 +136,34 @@ export function BookingFlow() {
       },
     });
 
+    setSlots([]);
+    setSubmitError(null);
+    setBookingCode(null);
     setStep(1);
+  }
+
+  async function handleConfirm() {
+    setSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const result = await submitPublicBooking({
+        name: booking.patient.name,
+        phone: booking.patient.phone,
+        dateOfBirth: booking.patient.dateOfBirth || undefined,
+        slotId: booking.slotId,
+      });
+
+      setBookingCode(result.bookingCode);
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error
+          ? error.message
+          : "Failed to confirm booking",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -228,12 +204,12 @@ export function BookingFlow() {
                     className={cn(
                       "flex h-8 w-8 items-center justify-center rounded-full border text-sm font-medium",
                       active &&
-                        "border-primary bg-primary text-primary-foreground",
+                      "border-primary bg-primary text-primary-foreground",
                       completed &&
-                        "border-primary bg-primary text-primary-foreground",
+                      "border-primary bg-primary text-primary-foreground",
                       !active &&
-                        !completed &&
-                        "text-muted-foreground",
+                      !completed &&
+                      "text-muted-foreground",
                     )}
                   >
                     {completed ? (
@@ -263,11 +239,14 @@ export function BookingFlow() {
       <Card>
         {step === 1 && (
           <ClinicStep
+            clinics={clinics}
             value={booking.clinicId}
             onChange={(clinicId) =>
               setBooking((current) => ({
                 ...current,
                 clinicId,
+                doctorId: "",
+                slotId: "",
               }))
             }
           />
@@ -275,11 +254,13 @@ export function BookingFlow() {
 
         {step === 2 && (
           <DoctorStep
+            doctors={doctorsForClinic}
             value={booking.doctorId}
             onChange={(doctorId) =>
               setBooking((current) => ({
                 ...current,
                 doctorId,
+                slotId: "",
               }))
             }
           />
@@ -287,6 +268,10 @@ export function BookingFlow() {
 
         {step === 3 && (
           <ScheduleStep
+            clinicId={booking.clinicId}
+            doctorId={booking.doctorId}
+            slots={slots}
+            onSlotsChange={setSlots}
             value={booking.slotId}
             onChange={(slotId) =>
               setBooking((current) => ({
@@ -315,18 +300,10 @@ export function BookingFlow() {
             doctor={selectedDoctor}
             slot={selectedSlot}
             patient={booking.patient}
-            onConfirm={() => {
-              console.log("Booking payload:", booking);
-
-              // Later:
-              // await fetch("/api/bookings", {
-              //   method: "POST",
-              //   body: JSON.stringify({
-              //     slotId: booking.slotId,
-              //     patient: booking.patient,
-              //   }),
-              // });
-            }}
+            bookingCode={bookingCode}
+            submitting={submitting}
+            error={submitError}
+            onConfirm={handleConfirm}
             onReset={resetBooking}
           />
         )}

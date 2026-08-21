@@ -1,12 +1,14 @@
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
-import { doctors } from "./booking-flow";
+import type { Doctor } from "@/app/book/page";
 
 export default function DoctorStep({
+  doctors,
   value,
   onChange,
 }: {
+  doctors: Doctor[];
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -55,8 +57,6 @@ export default function DoctorStep({
                 </p>
 
                 <div className="mt-1 flex gap-3 text-xs text-muted-foreground">
-                  <span>★ {doctor.rating}</span>
-                  <span>{doctor.experience}</span>
                 </div>
               </div>
             </label>

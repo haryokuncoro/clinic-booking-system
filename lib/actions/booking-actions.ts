@@ -1,16 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import {
-  and,
-  asc,
-  count,
-  eq,
-  gte,
-  ilike,
-  lte,
-  or,
-} from "drizzle-orm";
+import { and, asc, count, eq, gte, ilike, lte, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -30,8 +21,8 @@ import {
   getSlotsSchema,
   rescheduleBookingSchema,
 } from "@/lib/validations/booking-validations";
-
-
+import { auth } from "@/lib/auth";
+import { randomUUID } from "crypto";
 
 /* -------------------------------------------------------------------------- */
 /* Helpers                                                                    */
@@ -57,7 +48,6 @@ function revalidateBookingViews() {
   revalidatePath("/dashboard/slots");
 }
 
-
 export async function bookBooking(input: unknown) {
   const data = createBookingSchema.parse(input);
 
@@ -79,9 +69,7 @@ export async function bookBooking(input: unknown) {
     const [slot] = await tx
       .select()
       .from(slots)
-      .where(
-        eq(slots.id, data.slotId)
-      )
+      .where(eq(slots.id, data.slotId))
       .for("update")
       .limit(1);
 
@@ -102,9 +90,7 @@ export async function bookBooking(input: unknown) {
       .limit(1);
 
     if (activeBooking) {
-      throw new Error(
-        "Patient already has an active booking for this slot",
-      );
+      throw new Error("Patient already has an active booking for this slot");
     }
 
     const [{ bookingCount }] = await tx
@@ -112,12 +98,7 @@ export async function bookBooking(input: unknown) {
         bookingCount: count(),
       })
       .from(bookings)
-      .where(
-        and(
-          eq(bookings.slotId, data.slotId),
-          activeBookingCondition(),
-        ),
-      );
+      .where(and(eq(bookings.slotId, data.slotId), activeBookingCondition()));
 
     const currentBookingCount = Number(bookingCount);
 
@@ -187,6 +168,7 @@ export async function getAvailableBookingSlots(input: unknown) {
   const data = z
     .object({
       doctorId: z.uuid(),
+      clinicId: z.uuid().optional(),
       date: z.string().date(),
     })
     .parse(input);
@@ -200,17 +182,12 @@ export async function getAvailableBookingSlots(input: unknown) {
       clinicName: clinics.name,
     })
     .from(slots)
-    .innerJoin(
-      schedules,
-      eq(slots.scheduleId, schedules.id),
-    )
-    .innerJoin(
-      clinics,
-      eq(schedules.clinicId, clinics.id),
-    )
+    .innerJoin(schedules, eq(slots.scheduleId, schedules.id))
+    .innerJoin(clinics, eq(schedules.clinicId, clinics.id))
     .where(
       and(
         eq(schedules.doctorId, data.doctorId),
+        data.clinicId ? eq(schedules.clinicId, data.clinicId) : undefined,
         eq(slots.date, data.date),
         eq(slots.status, "AVAILABLE"),
       ),
@@ -219,19 +196,86 @@ export async function getAvailableBookingSlots(input: unknown) {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Public Booking (guest self-service flow)                                  */
+/* -------------------------------------------------------------------------- */
+
+const publicBookingSchema = z.object({
+  name: z.string().trim().min(1, "Name is required"),
+  phone: z.string().trim().min(1, "Phone number is required"),
+  dateOfBirth: z.string().trim().optional(),
+  slotId: z.uuid(),
+});
+
+// Guests aren't authenticated, so we find an existing patient by phone or
+// provision a linked user account (better-auth requires one per patient).
+async function findOrCreatePatientByPhone(input: {
+  name: string;
+  phone: string;
+  dateOfBirth?: string;
+}) {
+  const [existing] = await db
+    .select()
+    .from(patients)
+    .where(eq(patients.phone, input.phone))
+    .limit(1);
+
+  if (existing) {
+    return existing;
+  }
+
+  const email = `guest.${input.phone.replace(/\D/g, "")}@patients.local`;
+
+  const createdUser = await auth.api.createUser({
+    body: {
+      name: input.name,
+      email,
+      password: randomUUID(),
+    },
+  });
+
+  if (!createdUser) {
+    throw new Error("Failed to create patient account");
+  }
+
+  const [patient] = await db
+    .insert(patients)
+    .values({
+      userId: createdUser.user.id,
+      name: input.name,
+      phone: input.phone,
+      dateOfBirth: input.dateOfBirth || null,
+    })
+    .returning();
+
+  if (!patient) {
+    throw new Error("Failed to create patient");
+  }
+
+  return patient;
+}
+
+export async function submitPublicBooking(input: unknown) {
+  const data = publicBookingSchema.parse(input);
+
+  const patient = await findOrCreatePatientByPhone({
+    name: data.name,
+    phone: data.phone,
+    dateOfBirth: data.dateOfBirth,
+  });
+
+  return bookBooking({
+    patientId: patient.id,
+    slotId: data.slotId,
+  });
+}
+
+/* -------------------------------------------------------------------------- */
 /* Get Slots By Date Range                                                    */
 /* -------------------------------------------------------------------------- */
 
 export async function getSlotsByDateRange(input: unknown) {
-  const {
-    startDate,
-    endDate,
-    clinicId,
-    doctorId,
-    status,
-    page,
-    limit,
-  } = getSlotsSchema.parse(input);
+  const { startDate, endDate, clinicId, doctorId, status, page, limit } =
+    getSlotsSchema.parse(input);
 
   const offset = (page - 1) * limit;
 
@@ -239,17 +283,11 @@ export async function getSlotsByDateRange(input: unknown) {
     gte(slots.date, startDate),
     lte(slots.date, endDate),
 
-    clinicId
-      ? eq(schedules.clinicId, clinicId)
-      : undefined,
+    clinicId ? eq(schedules.clinicId, clinicId) : undefined,
 
-    doctorId
-      ? eq(schedules.doctorId, doctorId)
-      : undefined,
+    doctorId ? eq(schedules.doctorId, doctorId) : undefined,
 
-    status
-      ? eq(slots.status, status)
-      : undefined,
+    status ? eq(slots.status, status) : undefined,
   );
 
   const [slotList, countResult] = await Promise.all([
@@ -272,24 +310,12 @@ export async function getSlotsByDateRange(input: unknown) {
         bookingCount: count(bookings.id),
       })
       .from(slots)
-      .innerJoin(
-        schedules,
-        eq(slots.scheduleId, schedules.id),
-      )
-      .innerJoin(
-        doctors,
-        eq(schedules.doctorId, doctors.id),
-      )
-      .innerJoin(
-        clinics,
-        eq(schedules.clinicId, clinics.id),
-      )
+      .innerJoin(schedules, eq(slots.scheduleId, schedules.id))
+      .innerJoin(doctors, eq(schedules.doctorId, doctors.id))
+      .innerJoin(clinics, eq(schedules.clinicId, clinics.id))
       .leftJoin(
         bookings,
-        and(
-          eq(bookings.slotId, slots.id),
-          activeBookingCondition(),
-        ),
+        and(eq(bookings.slotId, slots.id), activeBookingCondition()),
       )
       .where(filters)
       .groupBy(
@@ -307,10 +333,7 @@ export async function getSlotsByDateRange(input: unknown) {
         clinics.id,
         clinics.name,
       )
-      .orderBy(
-        asc(slots.date),
-        asc(slots.startTime),
-      )
+      .orderBy(asc(slots.date), asc(slots.startTime))
       .limit(limit)
       .offset(offset),
 
@@ -319,10 +342,7 @@ export async function getSlotsByDateRange(input: unknown) {
         total: count(),
       })
       .from(slots)
-      .innerJoin(
-        schedules,
-        eq(slots.scheduleId, schedules.id),
-      )
+      .innerJoin(schedules, eq(slots.scheduleId, schedules.id))
       .where(filters),
   ]);
 
@@ -334,10 +354,7 @@ export async function getSlotsByDateRange(input: unknown) {
     return {
       ...slot,
       bookingCount,
-      availableCapacity: Math.max(
-        0,
-        slot.capacity - bookingCount,
-      ),
+      availableCapacity: Math.max(0, slot.capacity - bookingCount),
     };
   });
 
@@ -377,48 +394,31 @@ export async function getBookings(input: unknown = {}) {
   const conditions = [];
 
   if (doctorId) {
-    conditions.push(
-      eq(schedules.doctorId, doctorId),
-    );
+    conditions.push(eq(schedules.doctorId, doctorId));
   }
 
   if (clinicId) {
-    conditions.push(
-      eq(schedules.clinicId, clinicId),
-    );
+    conditions.push(eq(schedules.clinicId, clinicId));
   }
 
   if (patientId) {
-    conditions.push(
-      eq(bookings.patientId, patientId),
-    );
+    conditions.push(eq(bookings.patientId, patientId));
   }
 
   if (status) {
-    conditions.push(
-      eq(bookings.status, status),
-    );
+    conditions.push(eq(bookings.status, status));
   }
 
   if (patientSearch) {
     conditions.push(
       or(
-        ilike(
-          patients.name,
-          `%${patientSearch}%`,
-        ),
-        ilike(
-          patients.phone,
-          `%${patientSearch}%`,
-        ),
+        ilike(patients.name, `%${patientSearch}%`),
+        ilike(patients.phone, `%${patientSearch}%`),
       ),
     );
   }
 
-  const where =
-    conditions.length > 0
-      ? and(...conditions)
-      : undefined;
+  const where = conditions.length > 0 ? and(...conditions) : undefined;
 
   const [data, countResult] = await Promise.all([
     db
@@ -436,8 +436,7 @@ export async function getBookings(input: unknown = {}) {
 
         cancelledBy: bookings.cancelledBy,
 
-        cancellationReason:
-          bookings.cancellationReason,
+        cancellationReason: bookings.cancellationReason,
 
         createdAt: bookings.createdAt,
 
@@ -469,31 +468,13 @@ export async function getBookings(input: unknown = {}) {
         },
       })
       .from(bookings)
-      .innerJoin(
-        patients,
-        eq(bookings.patientId, patients.id),
-      )
-      .innerJoin(
-        slots,
-        eq(bookings.slotId, slots.id),
-      )
-      .innerJoin(
-        schedules,
-        eq(slots.scheduleId, schedules.id),
-      )
-      .innerJoin(
-        doctors,
-        eq(schedules.doctorId, doctors.id),
-      )
-      .innerJoin(
-        clinics,
-        eq(schedules.clinicId, clinics.id),
-      )
+      .innerJoin(patients, eq(bookings.patientId, patients.id))
+      .innerJoin(slots, eq(bookings.slotId, slots.id))
+      .innerJoin(schedules, eq(slots.scheduleId, schedules.id))
+      .innerJoin(doctors, eq(schedules.doctorId, doctors.id))
+      .innerJoin(clinics, eq(schedules.clinicId, clinics.id))
       .where(where)
-      .orderBy(
-        asc(slots.date),
-        asc(slots.startTime),
-      )
+      .orderBy(asc(slots.date), asc(slots.startTime))
       .limit(pageSize)
       .offset(offset),
 
@@ -502,28 +483,15 @@ export async function getBookings(input: unknown = {}) {
         total: count(),
       })
       .from(bookings)
-      .innerJoin(
-        patients,
-        eq(bookings.patientId, patients.id),
-      )
-      .innerJoin(
-        slots,
-        eq(bookings.slotId, slots.id),
-      )
-      .innerJoin(
-        schedules,
-        eq(slots.scheduleId, schedules.id),
-      )
+      .innerJoin(patients, eq(bookings.patientId, patients.id))
+      .innerJoin(slots, eq(bookings.slotId, slots.id))
+      .innerJoin(schedules, eq(slots.scheduleId, schedules.id))
       .where(where),
   ]);
 
-  const total = Number(
-    countResult[0]?.total ?? 0,
-  );
+  const total = Number(countResult[0]?.total ?? 0);
 
-  const totalPages = Math.ceil(
-    total / pageSize,
-  );
+  const totalPages = Math.ceil(total / pageSize);
 
   return {
     data,
@@ -543,9 +511,7 @@ export async function getBookings(input: unknown = {}) {
 /* Get Single Booking                                                         */
 /* -------------------------------------------------------------------------- */
 
-export async function getBooking(
-  bookingId: string,
-) {
+export async function getBooking(bookingId: string) {
   const id = bookingIdSchema.parse({
     bookingId,
   }).bookingId;
@@ -565,8 +531,7 @@ export async function getBooking(
 
       cancelledBy: bookings.cancelledBy,
 
-      cancellationReason:
-        bookings.cancellationReason,
+      cancellationReason: bookings.cancellationReason,
 
       createdAt: bookings.createdAt,
 
@@ -601,26 +566,11 @@ export async function getBooking(
       },
     })
     .from(bookings)
-    .innerJoin(
-      patients,
-      eq(bookings.patientId, patients.id),
-    )
-    .innerJoin(
-      slots,
-      eq(bookings.slotId, slots.id),
-    )
-    .innerJoin(
-      schedules,
-      eq(slots.scheduleId, schedules.id),
-    )
-    .innerJoin(
-      doctors,
-      eq(schedules.doctorId, doctors.id),
-    )
-    .innerJoin(
-      clinics,
-      eq(schedules.clinicId, clinics.id),
-    )
+    .innerJoin(patients, eq(bookings.patientId, patients.id))
+    .innerJoin(slots, eq(bookings.slotId, slots.id))
+    .innerJoin(schedules, eq(slots.scheduleId, schedules.id))
+    .innerJoin(doctors, eq(schedules.doctorId, doctors.id))
+    .innerJoin(clinics, eq(schedules.clinicId, clinics.id))
     .where(eq(bookings.id, id))
     .limit(1);
 
@@ -650,10 +600,7 @@ export async function cancelBooking(input: unknown) {
         slotCapacity: slots.capacity,
       })
       .from(bookings)
-      .innerJoin(
-        slots,
-        eq(bookings.slotId, slots.id),
-      )
+      .innerJoin(slots, eq(bookings.slotId, slots.id))
       .where(eq(bookings.id, data.bookingId))
       .limit(1);
 
@@ -666,9 +613,7 @@ export async function cancelBooking(input: unknown) {
       booking.status === "COMPLETED" ||
       booking.status === "NO_SHOW"
     ) {
-      throw new Error(
-        `Cannot cancel booking with status ${booking.status}`,
-      );
+      throw new Error(`Cannot cancel booking with status ${booking.status}`);
     }
 
     /*
@@ -706,23 +651,15 @@ export async function cancelBooking(input: unknown) {
       })
       .from(bookings)
       .where(
-        and(
-          eq(bookings.slotId, booking.slotId),
-          activeBookingCondition(),
-        ),
+        and(eq(bookings.slotId, booking.slotId), activeBookingCondition()),
       );
 
-    const currentBookingCount = Number(
-      bookingCount,
-    );
+    const currentBookingCount = Number(bookingCount);
 
     await tx
       .update(slots)
       .set({
-        status:
-          currentBookingCount >= slot.capacity
-            ? "FULL"
-            : "AVAILABLE",
+        status: currentBookingCount >= slot.capacity ? "FULL" : "AVAILABLE",
       })
       .where(eq(slots.id, slot.id));
 
@@ -739,8 +676,7 @@ export async function cancelBooking(input: unknown) {
 /* -------------------------------------------------------------------------- */
 
 export async function checkInBooking(input: unknown) {
-  const { bookingId } =
-    bookingIdSchema.parse(input);
+  const { bookingId } = bookingIdSchema.parse(input);
 
   const [booking] = await db
     .select()
@@ -753,9 +689,7 @@ export async function checkInBooking(input: unknown) {
   }
 
   if (booking.status !== "CONFIRMED") {
-    throw new Error(
-      "Only confirmed bookings can be checked in",
-    );
+    throw new Error("Only confirmed bookings can be checked in");
   }
 
   await db
@@ -778,8 +712,7 @@ export async function checkInBooking(input: unknown) {
 /* -------------------------------------------------------------------------- */
 
 export async function completeBooking(input: unknown) {
-  const { bookingId } =
-    bookingIdSchema.parse(input);
+  const { bookingId } = bookingIdSchema.parse(input);
 
   const [booking] = await db
     .select()
@@ -791,13 +724,8 @@ export async function completeBooking(input: unknown) {
     throw new Error("Booking not found");
   }
 
-  if (
-    booking.status !== "CONFIRMED" &&
-    booking.status !== "CHECKED_IN"
-  ) {
-    throw new Error(
-      "Only confirmed or checked-in bookings can be completed",
-    );
+  if (booking.status !== "CONFIRMED" && booking.status !== "CHECKED_IN") {
+    throw new Error("Only confirmed or checked-in bookings can be completed");
   }
 
   await db
@@ -818,11 +746,8 @@ export async function completeBooking(input: unknown) {
 /* Mark No Show                                                               */
 /* -------------------------------------------------------------------------- */
 
-export async function markBookingNoShow(
-  input: unknown,
-) {
-  const { bookingId } =
-    bookingIdSchema.parse(input);
+export async function markBookingNoShow(input: unknown) {
+  const { bookingId } = bookingIdSchema.parse(input);
 
   const [booking] = await db
     .select()
@@ -834,10 +759,7 @@ export async function markBookingNoShow(
     throw new Error("Booking not found");
   }
 
-  if (
-    booking.status !== "CONFIRMED" &&
-    booking.status !== "CHECKED_IN"
-  ) {
+  if (booking.status !== "CONFIRMED" && booking.status !== "CHECKED_IN") {
     throw new Error(
       "Only confirmed or checked-in bookings can be marked as no-show",
     );
@@ -861,11 +783,8 @@ export async function markBookingNoShow(
 /* Reschedule Booking                                                         */
 /* -------------------------------------------------------------------------- */
 
-export async function rescheduleBooking(
-  input: unknown,
-) {
-  const data =
-    rescheduleBookingSchema.parse(input);
+export async function rescheduleBooking(input: unknown) {
+  const data = rescheduleBookingSchema.parse(input);
 
   return db.transaction(async (tx) => {
     const [booking] = await tx
@@ -882,19 +801,14 @@ export async function rescheduleBooking(
       throw new Error("Booking not found");
     }
 
-    if (
-      booking.status !== "CONFIRMED" &&
-      booking.status !== "CHECKED_IN"
-    ) {
+    if (booking.status !== "CONFIRMED" && booking.status !== "CHECKED_IN") {
       throw new Error(
         `Cannot reschedule booking with status ${booking.status}`,
       );
     }
 
     if (booking.slotId === data.newSlotId) {
-      throw new Error(
-        "New slot must be different from current slot",
-      );
+      throw new Error("New slot must be different from current slot");
     }
 
     /*
@@ -903,30 +817,18 @@ export async function rescheduleBooking(
      * This prevents two concurrent reschedules from locking
      * the same pair of slots in opposite order.
      */
-    const slotIds = [
-      booking.slotId,
-      data.newSlotId,
-    ].sort();
+    const slotIds = [booking.slotId, data.newSlotId].sort();
 
     const lockedSlots = await tx
       .select()
       .from(slots)
-      .where(
-        or(
-          eq(slots.id, slotIds[0]),
-          eq(slots.id, slotIds[1]),
-        ),
-      )
+      .where(or(eq(slots.id, slotIds[0]), eq(slots.id, slotIds[1])))
       .orderBy(asc(slots.id))
       .for("update");
 
-    const oldSlot = lockedSlots.find(
-      (slot) => slot.id === booking.slotId,
-    );
+    const oldSlot = lockedSlots.find((slot) => slot.id === booking.slotId);
 
-    const newSlot = lockedSlots.find(
-      (slot) => slot.id === data.newSlotId,
-    );
+    const newSlot = lockedSlots.find((slot) => slot.id === data.newSlotId);
 
     if (!oldSlot) {
       throw new Error("Current slot not found");
@@ -947,22 +849,12 @@ export async function rescheduleBooking(
         bookingCount: count(),
       })
       .from(bookings)
-      .where(
-        and(
-          eq(bookings.slotId, newSlot.id),
-          activeBookingCondition(),
-        ),
-      );
+      .where(and(eq(bookings.slotId, newSlot.id), activeBookingCondition()));
 
-    const newSlotBookingCount =
-      Number(bookingCount);
+    const newSlotBookingCount = Number(bookingCount);
 
-    if (
-      newSlotBookingCount >= newSlot.capacity
-    ) {
-      throw new Error(
-        "New slot is fully booked",
-      );
+    if (newSlotBookingCount >= newSlot.capacity) {
+      throw new Error("New slot is fully booked");
     }
 
     /*
@@ -978,15 +870,13 @@ export async function rescheduleBooking(
     /*
      * Recalculate new slot status.
      */
-    const newSlotBookingCountAfterMove =
-      newSlotBookingCount + 1;
+    const newSlotBookingCountAfterMove = newSlotBookingCount + 1;
 
     await tx
       .update(slots)
       .set({
         status:
-          newSlotBookingCountAfterMove >=
-          newSlot.capacity
+          newSlotBookingCountAfterMove >= newSlot.capacity
             ? "FULL"
             : "AVAILABLE",
       })
@@ -998,30 +888,20 @@ export async function rescheduleBooking(
      * The booking has already been moved, so count the
      * remaining active bookings.
      */
-    const [{ bookingCount: oldSlotBookingCount }] =
-      await tx
-        .select({
-          bookingCount: count(),
-        })
-        .from(bookings)
-        .where(
-          and(
-            eq(bookings.slotId, oldSlot.id),
-            activeBookingCondition(),
-          ),
-        );
+    const [{ bookingCount: oldSlotBookingCount }] = await tx
+      .select({
+        bookingCount: count(),
+      })
+      .from(bookings)
+      .where(and(eq(bookings.slotId, oldSlot.id), activeBookingCondition()));
 
-    const remainingOldSlotBookings =
-      Number(oldSlotBookingCount);
+    const remainingOldSlotBookings = Number(oldSlotBookingCount);
 
     await tx
       .update(slots)
       .set({
         status:
-          remainingOldSlotBookings >=
-          oldSlot.capacity
-            ? "FULL"
-            : "AVAILABLE",
+          remainingOldSlotBookings >= oldSlot.capacity ? "FULL" : "AVAILABLE",
       })
       .where(eq(slots.id, oldSlot.id));
 
@@ -1039,9 +919,7 @@ export async function rescheduleBooking(
 
 async function generateBookingCode() {
   const prefix = "BK";
-  const timestamp = Date.now()
-    .toString(36)
-    .toUpperCase();
+  const timestamp = Date.now().toString(36).toUpperCase();
 
   return `${prefix}-${timestamp}`;
 }
