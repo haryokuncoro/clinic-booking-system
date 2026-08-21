@@ -13,6 +13,7 @@ import {
 } from "@/lib/validations/slot-validations";
 
 const ACTIVE_BOOKING_STATUSES = ["CONFIRMED", "CHECKED_IN"] as const;
+const PATH = "/dashboard/slots";
 
 export async function getSlotsByDateRange(input: unknown) {
   const {
@@ -210,7 +211,7 @@ export async function generateSlotsForDateRange(input: unknown) {
       target: [slots.scheduleId, slots.date],
     });
 
-  revalidatePath("/dashboard/slots");
+  revalidatePath(PATH);
 
   return {
     success: true,
@@ -263,7 +264,7 @@ export async function generateSlots(input: unknown) {
       target: [slots.scheduleId, slots.date],
     });
 
-  revalidatePath("/dashboard/slots");
+  revalidatePath(PATH);
 
   return {
     success: true,
@@ -310,76 +311,46 @@ export async function getSlotsBySchedule(scheduleId: string, date: string) {
     .orderBy(asc(slots.startTime));
 }
 
-export async function blockSlot(input: unknown) {
+export async function deleteSlot(input: unknown) {
   const { slotId } = slotIdSchema.parse(input);
 
-  const [slot] = await db
-    .select({
-      id: slots.id,
-      status: slots.status,
-    })
-    .from(slots)
-    .where(eq(slots.id, slotId))
-    .limit(1);
+  await db.transaction(async (tx) => {
+    const [slot] = await tx
+      .select({
+        id: slots.id,
+        status: slots.status,
+        bookingCount: count(bookings.id),
+      })
+      .from(slots)
+      .leftJoin(
+        bookings,
+        and(
+          eq(bookings.slotId, slots.id),
+          inArray(bookings.status, ACTIVE_BOOKING_STATUSES)
+        )
+      )
+      .where(eq(slots.id, slotId))
+      .groupBy(slots.id, slots.status)
+      .limit(1);
 
-  if (!slot) {
-    throw new Error("Slot not found");
-  }
+    if (!slot) {
+      throw new Error("Slot not found");
+    }
 
-  if (slot.status === "FULL") {
-    return {
-      success: true,
-      message: "Slot is already full",
-    };
-  }
+    if (Number(slot.bookingCount) > 0) {
+      throw new Error("Cannot delete slot with active bookings");
+    }
 
-  await db
-    .update(slots)
-    .set({
-      status: "FULL",
-    })
-    .where(and(eq(slots.id, slotId), eq(slots.status, "FULL")));
+    await tx.delete(slots).where(eq(slots.id, slotId));
+  });
 
-  revalidatePath("/dashboard/slots");
+  revalidatePath(PATH);
 
   return {
     success: true,
   };
 }
 
-export async function unblockSlot(input: unknown) {
-  const { slotId } = slotIdSchema.parse(input);
-
-  const [slot] = await db
-    .select({
-      id: slots.id,
-      status: slots.status,
-    })
-    .from(slots)
-    .where(eq(slots.id, slotId))
-    .limit(1);
-
-  if (!slot) {
-    throw new Error("Slot not found");
-  }
-
-  if (slot.status !== "FULL") {
-    throw new Error("Only full slots can be unblocked");
-  }
-
-  await db
-    .update(slots)
-    .set({
-      status: "AVAILABLE",
-    })
-    .where(and(eq(slots.id, slotId), eq(slots.status, "FULL")));
-
-  revalidatePath("/dashboard/slots");
-
-  return {
-    success: true,
-  };
-}
 
 function timeToMinutes(time: string): number {
   const [hours, minutes] = time.split(":").map(Number);

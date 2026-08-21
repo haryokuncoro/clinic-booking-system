@@ -5,16 +5,14 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
-    blockSlot,
+    deleteSlot,
     generateSlotsForDateRange,
     getSlotsByDateRange,
-    unblockSlot,
 } from "@/lib/actions/slot-actions";
 
 type Slot = Awaited<ReturnType<typeof getSlotsByDateRange>>["slots"][number];
@@ -90,32 +88,11 @@ export default function SlotsHome({
         });
     }
 
-    function handleToggle(slot: Slot) {
-        startTransition(async () => {
-            try {
-                if (slot.status === "BLOCKED") {
-                    await unblockSlot({ slotId: slot.id });
-                    toast.success("Slot unblocked");
-                } else {
-                    await blockSlot({ slotId: slot.id });
-                    toast.success("Slot blocked");
-                }
-                router.refresh();
-                const result = await getSlotsByDateRange({
-                    startDate,
-                    endDate,
-                    clinicId: clinicId || undefined,
-                    doctorId: doctorId || undefined,
-                    status: status || undefined,
-                    page,
-                    limit: PAGE_SIZE,
-                });
-                setSlots(result.slots);
-                setTotal(result.total);
-            } catch (error) {
-                toast.error(error instanceof Error ? error.message : "Unable to update slot");
-            }
-        });
+    async function handleToggle(slot: Slot) {
+        await deleteSlot({ slotId: slot.id });
+        toast.success("Slot deleted");
+        router.refresh();
+        setReloadKey((current) => current + 1);
     }
 
     return (
@@ -185,11 +162,11 @@ export default function SlotsHome({
                                     <TableCell>{slot.startTime}</TableCell>
                                     <TableCell>{slot.endTime}</TableCell>
                                     <TableCell>{slot.capacity}</TableCell>
-                                    <TableCell><Badge variant={slot.status === "AVAILABLE" ? "secondary" : slot.status === "BLOCKED" ? "destructive" : "default"}>{slot.status}</Badge></TableCell>
+                                    <TableCell>{slot.bookingCount == slot.capacity ? <p className="text-red-600">Full</p> : <p className="text-green-600">Available</p>}</TableCell>
                                     <TableCell>{slot.bookingCount ?? "-"}</TableCell>
                                     <TableCell className="text-right">
-                                        <Button variant="ghost" size="sm" disabled={slot.status === "FULL" || isPending} onClick={() => handleToggle(slot)}>
-                                            {slot.status === "BLOCKED" ? "Unblock" : "Block"}
+                                        <Button variant="destructive" size="sm" onClick={() => handleToggle(slot)}>
+                                            Delete
                                         </Button>
                                     </TableCell>
                                 </TableRow>
