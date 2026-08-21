@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Check, ChevronsUpDown } from "lucide-react";
 import { toast } from "sonner";
 
 import { bookBooking, getAvailableBookingSlots } from "@/lib/actions/booking-actions";
@@ -9,6 +10,9 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { cn } from "@/lib/utils";
 
 type Props = {
     open: boolean;
@@ -30,7 +34,9 @@ export function BookingDialog({ open, onOpenChange, formData, onSaved }: Props) 
     const [slotId, setSlotId] = useState("");
     const [reasonForVisit, setReasonForVisit] = useState("");
     const [isSaving, setIsSaving] = useState(false);
-
+    const [patientOpen, setPatientOpen] = useState(false);
+    const [doctorOpen, setDoctorOpen] = useState(false);
+    
     function reset() {
         setPatientId("");
         setPatientQuery("");
@@ -84,15 +90,116 @@ export function BookingDialog({ open, onOpenChange, formData, onSaved }: Props) 
                 <DialogHeader><DialogTitle>New booking</DialogTitle></DialogHeader>
                 <form className="space-y-4" onSubmit={handleSubmit}>
                     <div className="space-y-2">
-                        <Label htmlFor="booking-patient">Patient</Label>
-                        <Input id="booking-patient" list="booking-patients" required value={patientQuery} onChange={(event) => { const value = event.target.value; setPatientQuery(value); setPatientId(formData.patients.find((patient) => `${patient.name} (${patient.phone})` === value)?.id ?? ""); }} placeholder="Search patient by name or phone" />
-                        <datalist id="booking-patients">{formData.patients.map((patient) => <option key={patient.id} value={`${patient.name} (${patient.phone})`} />)}</datalist>
+                    <Label>Patient</Label>
+
+                    <Popover open={patientOpen} onOpenChange={setPatientOpen}>
+                        <PopoverTrigger asChild>
+                        <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={patientOpen}
+                            className="w-full justify-between"
+                        >
+                            {patientId
+                            ? (() => {
+                                const patient = formData.patients.find(
+                                    (p) => p.id === patientId
+                                );
+                                return patient
+                                    ? `${patient.name} (${patient.phone})`
+                                    : "Select patient";
+                                })()
+                            : "Select patient"}
+
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                        </PopoverTrigger>
+
+                        <PopoverContent className="w-[400px] p-0">
+                        <Command filter={(value, search) => value.toLowerCase().includes(search.toLowerCase()) ? 1 : 0}>
+                            <CommandInput placeholder="Search patient by name or phone..." />
+                            <CommandList>
+                            <CommandEmpty>No patient found.</CommandEmpty>
+
+                            <CommandGroup>
+                                {formData.patients.map((patient) => (
+                                <CommandItem
+                                    key={patient.id}
+                                    value={`${patient.name} ${patient.phone}`}
+                                    onSelect={() => {
+                                    setPatientId(patient.id);
+                                    setPatientQuery(patient.name);
+                                    setPatientOpen(false);
+                                    }}
+                                >
+                                    <Check
+                                    className={cn(
+                                        "mr-2 h-4 w-4",
+                                        patientId === patient.id ? "opacity-100" : "opacity-0"
+                                    )}
+                                    />
+                                    {patient.name} ({patient.phone})
+                                </CommandItem>
+                                ))}
+                            </CommandGroup>
+                            </CommandList>
+                        </Command>
+                        </PopoverContent>
+                    </Popover>
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor="booking-doctor">Doctor</Label>
-                        <Input id="booking-doctor" list="booking-doctors" required value={doctorQuery} onChange={(event) => { const value = event.target.value; const selectedDoctorId = formData.doctors.find((doctor) => doctor.name === value)?.id ?? ""; setDoctorQuery(value); setDoctorId(selectedDoctorId); void loadSlots(selectedDoctorId, date); }} placeholder="Search doctor by name" />
-                        <datalist id="booking-doctors">{formData.doctors.map((doctor) => <option key={doctor.id} value={doctor.name} />)}</datalist>
-                    </div>
+                        <Label>Doctor</Label>
+
+                        <Popover open={doctorOpen} onOpenChange={setDoctorOpen}>
+                            <PopoverTrigger asChild>
+                            <Button
+                                variant="outline"
+                                role="combobox"
+                                aria-expanded={doctorOpen}
+                                className="w-full justify-between"
+                            >
+                                {doctorId
+                                ? formData.doctors.find((doctor) => doctor.id === doctorId)?.name ??
+                                    "Select doctor"
+                                : "Select doctor"}
+
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                            </PopoverTrigger>
+
+                            <PopoverContent className="w-[400px] p-0">
+                            <Command>
+                                <CommandInput placeholder="Search doctor by name..." />
+                                <CommandList>
+                                <CommandEmpty>No doctor found.</CommandEmpty>
+
+                                <CommandGroup>
+                                    {formData.doctors.map((doctor) => (
+                                    <CommandItem
+                                        key={doctor.id}
+                                        value={doctor.name}
+                                        onSelect={() => {
+                                        setDoctorId(doctor.id);
+                                        setDoctorQuery(doctor.name);
+                                        setDoctorOpen(false);
+                                        void loadSlots(doctor.id, date);
+                                        }}
+                                    >
+                                        <Check
+                                        className={cn(
+                                            "mr-2 h-4 w-4",
+                                            doctorId === doctor.id ? "opacity-100" : "opacity-0"
+                                        )}
+                                        />
+                                        {doctor.name}
+                                    </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                                </CommandList>
+                            </Command>
+                            </PopoverContent>
+                        </Popover>
+                        </div>
                     <div className="space-y-2">
                         <Label htmlFor="booking-date">Date</Label>
                         <Input id="booking-date" type="date" required value={date} disabled={!doctorId} onChange={(event) => { setDate(event.target.value); void loadSlots(doctorId, event.target.value); }} />
