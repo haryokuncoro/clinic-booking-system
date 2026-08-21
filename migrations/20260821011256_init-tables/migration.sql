@@ -21,7 +21,7 @@ CREATE TABLE "booking" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 	"booking_code" varchar(50) NOT NULL UNIQUE,
 	"patient_id" uuid NOT NULL,
-	"slot_id" uuid NOT NULL UNIQUE,
+	"slot_id" uuid NOT NULL,
 	"status" "booking_status" DEFAULT 'CONFIRMED'::"booking_status" NOT NULL,
 	"reason_for_visit" text,
 	"checked_in_at" timestamp,
@@ -29,7 +29,8 @@ CREATE TABLE "booking" (
 	"cancelled_by" text,
 	"cancellation_reason" text,
 	"created_at" timestamp DEFAULT now() NOT NULL,
-	"updated_at" timestamp DEFAULT now() NOT NULL
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "booking_patient_slot_unique" UNIQUE("patient_id","slot_id")
 );
 --> statement-breakpoint
 CREATE TABLE "clinic" (
@@ -129,6 +130,7 @@ CREATE TABLE "verification" (
 --> statement-breakpoint
 CREATE INDEX "account_userId_idx" ON "account" ("user_id");--> statement-breakpoint
 CREATE INDEX "booking_patientId_idx" ON "booking" ("patient_id");--> statement-breakpoint
+CREATE INDEX "booking_slotId_idx" ON "booking" ("slot_id");--> statement-breakpoint
 CREATE INDEX "booking_status_idx" ON "booking" ("status");--> statement-breakpoint
 CREATE INDEX "doctor_specialty_idx" ON "doctor" ("specialty");--> statement-breakpoint
 CREATE INDEX "schedule_doctorId_idx" ON "schedule" ("doctor_id");--> statement-breakpoint

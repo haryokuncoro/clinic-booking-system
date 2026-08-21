@@ -122,36 +122,11 @@ function revalidateBookingViews() {
   revalidatePath("/dashboard/slots");
 }
 
-/* -------------------------------------------------------------------------- */
-/* Create Booking                                                             */
-/* -------------------------------------------------------------------------- */
 
 export async function bookBooking(input: unknown) {
   const data = createBookingSchema.parse(input);
 
   return db.transaction(async (tx) => {
-    /*
-     * Lock the slot row.
-     *
-     * Every booking operation must lock the slot before checking capacity.
-     * This prevents two concurrent requests from both seeing the same
-     * available capacity.
-     */
-    const [slot] = await tx
-      .select()
-      .from(slots)
-      .where(eq(slots.id, data.slotId))
-      .for("update")
-      .limit(1);
-
-    if (!slot) {
-      throw new Error("Slot not found");
-    }
-
-    if (slot.status !== "AVAILABLE") {
-      throw new Error("Slot is not available");
-    }
-
     const [patient] = await tx
       .select()
       .from(patients)
@@ -166,9 +141,37 @@ export async function bookBooking(input: unknown) {
       throw new Error("Patient is inactive");
     }
 
-    /*
-     * Count bookings that currently consume slot capacity.
-     */
+    const [slot] = await tx
+      .select()
+      .from(slots)
+      .where(
+        eq(slots.id, data.slotId)
+      )
+      .for("update")
+      .limit(1);
+
+    if (!slot) {
+      throw new Error("Slot not found");
+    }
+
+    const [activeBooking] = await tx
+      .select()
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.slotId, data.slotId),
+          eq(bookings.patientId, data.patientId),
+          activeBookingCondition(),
+        ),
+      )
+      .limit(1);
+
+    if (activeBooking) {
+      throw new Error(
+        "Patient already has an active booking for this slot",
+      );
+    }
+
     const [{ bookingCount }] = await tx
       .select({
         bookingCount: count(),
@@ -199,24 +202,6 @@ export async function bookBooking(input: unknown) {
         reasonForVisit: data.reasonForVisit || null,
       })
       .returning();
-
-    /*
-     * Only mark the slot FULL when the newly-created booking
-     * reaches the configured capacity.
-     */
-    if (currentBookingCount + 1 >= slot.capacity) {
-      await tx
-        .update(slots)
-        .set({
-          status: "FULL",
-        })
-        .where(
-          and(
-            eq(slots.id, data.slotId),
-            eq(slots.status, "AVAILABLE"),
-          ),
-        );
-    }
 
     revalidateBookingViews();
 

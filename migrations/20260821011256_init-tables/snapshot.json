@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "3df8136e-1690-4fb9-8b7d-be896bb46f87",
+  "id": "31237c62-8b35-4418-bb8f-8901aed47ab7",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -1387,6 +1387,27 @@
       "nameExplicit": true,
       "columns": [
         {
+          "value": "slot_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "booking_slotId_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "booking"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
           "value": "status",
           "isExpression": false,
           "asc": true,
@@ -1897,6 +1918,18 @@
     {
       "nameExplicit": true,
       "columns": [
+        "patient_id",
+        "slot_id"
+      ],
+      "nullsNotDistinct": false,
+      "name": "booking_patient_slot_unique",
+      "entityType": "uniques",
+      "schema": "public",
+      "table": "booking"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
         "schedule_id",
         "date"
       ],
@@ -1913,17 +1946,6 @@
       ],
       "nullsNotDistinct": false,
       "name": "booking_booking_code_key",
-      "schema": "public",
-      "table": "booking",
-      "entityType": "uniques"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "slot_id"
-      ],
-      "nullsNotDistinct": false,
-      "name": "booking_slot_id_key",
       "schema": "public",
       "table": "booking",
       "entityType": "uniques"

@@ -380,15 +380,10 @@ export const bookings = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
 
-    bookingCode: varchar("booking_code", {
-      length: 50,
-    })
+    bookingCode: varchar("booking_code", { length: 50 })
       .notNull()
       .unique(),
 
-    // Booking/clinical history must survive a patient record being
-    // deactivated, so this intentionally does NOT cascade delete.
-    // Deactivate patients via patients.isActive instead.
     patientId: uuid("patient_id")
       .notNull()
       .references(() => patients.id, {
@@ -397,7 +392,6 @@ export const bookings = pgTable(
 
     slotId: uuid("slot_id")
       .notNull()
-      .unique()
       .references(() => slots.id, {
         onDelete: "restrict",
       }),
@@ -406,7 +400,6 @@ export const bookings = pgTable(
       .default("CONFIRMED")
       .notNull(),
 
-    // Why the patient is coming in — free text from the booking form.
     reasonForVisit: text("reason_for_visit"),
 
     checkedInAt: timestamp("checked_in_at"),
@@ -429,11 +422,13 @@ export const bookings = pgTable(
       .notNull(),
   },
   (table) => [
-    // Patient's booking history
-    index("booking_patientId_idx").on(
+    unique("booking_patient_slot_unique").on(
       table.patientId,
+      table.slotId,
     ),
-    // Dashboard/queue views filtered by status
+
+    index("booking_patientId_idx").on(table.patientId),
+    index("booking_slotId_idx").on(table.slotId),
     index("booking_status_idx").on(table.status),
   ],
 );
