@@ -12,7 +12,7 @@ import {
   slotIdSchema,
 } from "@/lib/validations/slot-validations";
 
-const ACTIVE_BOOKING_STATUSES = ["CONFIRMED", "CHECKED_IN"] as const;
+const ACTIVE_BOOKING_STATUSES = ["CONFIRMED", "CHECKED_IN", "COMPLETED"] as const;
 const PATH = "/dashboard/slots";
 
 export async function getSlotsByDateRange(input: unknown) {

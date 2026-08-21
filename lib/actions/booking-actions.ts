@@ -22,81 +22,16 @@ import {
   schedules,
   slots,
 } from "@/db/schema";
+import {
+  bookingIdSchema,
+  cancelBookingSchema,
+  createBookingSchema,
+  getBookingsSchema,
+  getSlotsSchema,
+  rescheduleBookingSchema,
+} from "@/lib/validations/booking-validations";
 
-/* -------------------------------------------------------------------------- */
-/* Constants                                                                  */
-/* -------------------------------------------------------------------------- */
 
-const ACTIVE_BOOKING_STATUSES = [
-  "CONFIRMED",
-  "CHECKED_IN",
-] as const;
-
-/* -------------------------------------------------------------------------- */
-/* Schemas                                                                    */
-/* -------------------------------------------------------------------------- */
-
-const createBookingSchema = z.object({
-  patientId: z.uuid(),
-  slotId: z.uuid(),
-  reasonForVisit: z.string().trim().optional(),
-});
-
-const bookingIdSchema = z.object({
-  bookingId: z.uuid(),
-});
-
-const cancelBookingSchema = z.object({
-  bookingId: z.uuid(),
-  cancelledBy: z.string().optional(),
-  reason: z.string().trim().min(1, "Cancellation reason is required"),
-});
-
-const rescheduleBookingSchema = z.object({
-  bookingId: z.uuid(),
-  newSlotId: z.uuid(),
-});
-
-const getBookingsSchema = z.object({
-  page: z.number().int().min(1).default(1),
-
-  pageSize: z.number().int().min(1).max(100).default(20),
-
-  doctorId: z.uuid().optional(),
-
-  clinicId: z.uuid().optional(),
-
-  patientId: z.uuid().optional(),
-
-  patientSearch: z.string().trim().optional(),
-
-  status: z
-    .enum([
-      "CONFIRMED",
-      "CANCELLED",
-      "CHECKED_IN",
-      "COMPLETED",
-      "NO_SHOW",
-    ])
-    .optional(),
-});
-
-const getSlotsSchema = z.object({
-  startDate: z.string().date(),
-  endDate: z.string().date(),
-
-  clinicId: z.uuid().optional(),
-
-  doctorId: z.uuid().optional(),
-
-  status: z
-    .enum(["AVAILABLE", "FULL"])
-    .optional(),
-
-  page: z.number().int().min(1).default(1),
-
-  limit: z.number().int().min(1).max(100).default(20),
-});
 
 /* -------------------------------------------------------------------------- */
 /* Helpers                                                                    */
