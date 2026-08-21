@@ -89,10 +89,14 @@ export default function SlotsHome({
     }
 
     async function handleToggle(slot: Slot) {
-        await deleteSlot({ slotId: slot.id });
-        toast.success("Slot deleted");
-        router.refresh();
-        setReloadKey((current) => current + 1);
+        try {
+            await deleteSlot({ slotId: slot.id });
+            toast.success("Slot deleted");
+            router.refresh();
+            setReloadKey((current) => current + 1);
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Unable to delete slot");
+        }
     }
 
     return (
