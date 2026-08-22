@@ -18,6 +18,7 @@ import {
 } from "@/lib/actions/booking-actions";
 import { BookingCancelDialog } from "./booking-cancel-dialog";
 import { BookingDialog } from "./booking-dialog";
+import { ButtonGroupDemo } from "./action-buttons";
 
 type Booking = Awaited<ReturnType<typeof getBookings>>["data"][number];
 type Pagination = Awaited<ReturnType<typeof getBookings>>["pagination"];
@@ -169,7 +170,7 @@ export default function BookingsHome({ bookings: initialBookings, pagination: in
                                 <TableHead>Doctor</TableHead>
                                 <TableHead>Clinic</TableHead>
                                 <TableHead>Status</TableHead>
-                                <TableHead className="text-right">Action</TableHead>
+                                <TableHead>Action</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -189,13 +190,14 @@ export default function BookingsHome({ bookings: initialBookings, pagination: in
                                     <TableCell><Badge variant={statusVariant(booking.status)}>{statusLabels[booking.status]}</Badge></TableCell>
                                     <TableCell className="text-right">
                                         {(booking.status === "CONFIRMED" || booking.status === "CHECKED_IN") && (
-                                            <div className="flex justify-end gap-1">
-                                                <Button variant="secondary" size="sm" disabled={isPending} onClick={() => handleBookingStatusChange(checkInBooking, booking)}>Check-in</Button>
-                                                <Button variant="secondary" size="sm" disabled={isPending} onClick={() => setBookingToCancel(booking)}>Cancel</Button>
-                                                <Button variant="secondary" size="sm" disabled={isPending} onClick={() => handleBookingStatusChange(completeBooking, booking)}>Complete</Button>
-                                                <Button variant="secondary" size="sm" disabled={isPending} onClick={() => handleBookingStatusChange(markBookingNoShow, booking)}>No-show</Button>
-                                            </div>
+                                            <ButtonGroupDemo
+                                                handleCheckIn={() => handleBookingStatusChange(checkInBooking, booking)}
+                                                handleCancel={() => setBookingToCancel(booking)}
+                                                handleComplete={() => handleBookingStatusChange(completeBooking, booking)}
+                                                handleNoShow={() => handleBookingStatusChange(markBookingNoShow, booking)}
+                                                />
                                         )}
+                                       
                                     </TableCell>
                                 </TableRow>
                             ))}
