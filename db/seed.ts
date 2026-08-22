@@ -103,21 +103,18 @@ async function seed() {
       email: "budi.doctor@example.com",
       password: "Password123!",
       specialty: "GENERAL_PRACTICE" as const,
-      experienceYears: 8,
     },
     {
       name: "Dr. Siti Rahma",
       email: "siti.doctor@example.com",
       password: "Password123!",
       specialty: "PEDIATRICS" as const,
-      experienceYears: 6,
     },
     {
       name: "Dr. Andi Wijaya",
       email: "andi.doctor@example.com",
       password: "Password123!",
       specialty: "DERMATOLOGY" as const,
-      experienceYears: 10,
     },
   ];
 
@@ -141,7 +138,6 @@ async function seed() {
       user,
       clinic: randomClinic,
       specialty: data.specialty,
-      experienceYears: data.experienceYears,
     });
   }
 
@@ -278,13 +274,11 @@ async function seed() {
           user,
           clinic,
           specialty,
-          experienceYears,
         }) => ({
           userId: user.id,
           clinicId: clinic.id,
           name: user.name,
           specialty,
-          experienceYears,
         }),
       ),
     )
@@ -295,7 +289,7 @@ async function seed() {
   /* 4. Patients                                                              */
   /* ------------------------------------------------------------------------ */
 
-  const insertedPatients = await db
+  await db
     .insert(patients)
     .values(
       patientUsers.map(
@@ -322,21 +316,18 @@ async function seed() {
     {
       clinicIndex: 0,
       doctorIndex: 0,
-      dayOfWeek: 1, // Monday
       startTime: "09:00:00",
       endTime: "12:00:00",
     },
     {
       clinicIndex: 0,
       doctorIndex: 1,
-      dayOfWeek: 2, // Tuesday
       startTime: "13:00:00",
       endTime: "16:00:00",
     },
     {
       clinicIndex: 1,
       doctorIndex: 2,
-      dayOfWeek: 3, // Wednesday
       startTime: "09:00:00",
       endTime: "12:00:00",
     },
@@ -344,31 +335,35 @@ async function seed() {
 
   const validFrom = "2026-08-01";
   const validUntil = "2026-12-31";
+  for(let dayOfWeek = 1; dayOfWeek <=5; dayOfWeek++) {
+    await db.transaction(async (tx) => {
+      await tx
+        .insert(schedules)
+        .values(
+          scheduleData.map((schedule) => ({
+            clinicId:
+              insertedClinics[schedule.clinicIndex].id,
 
-  const insertedSchedules = await db
-    .insert(schedules)
-    .values(
-      scheduleData.map((schedule) => ({
-        clinicId:
-          insertedClinics[schedule.clinicIndex].id,
+            doctorId:
+              insertedDoctors[schedule.doctorIndex].id,
 
-        doctorId:
-          insertedDoctors[schedule.doctorIndex].id,
+            dayOfWeek: dayOfWeek,
 
-        dayOfWeek: schedule.dayOfWeek,
+            startTime: schedule.startTime,
 
-        startTime: schedule.startTime,
+            endTime: schedule.endTime,
+            capacity: 20,
 
-        endTime: schedule.endTime,
-        capacity: 20,
+            validFrom,
 
-        validFrom,
-
-        validUntil,
-      })),
-    )
-    .returning();
-
+            validUntil,
+          })),
+        )
+        .returning();
+    });
+    
+  }
+  
   console.log("✅ Seed completed");
 }
 
