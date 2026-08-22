@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, lte, gte, or, isNull } from "drizzle-orm";
+import { and, eq, lte, gte, or, isNull, count } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -9,6 +9,7 @@ import { schedules, clinics, doctors } from "@/db/schema";
 import { ScheduleInput, scheduleInputSchema } from "@/lib/validations/schedule-validations";
 
 const PATH = "/dashboard/schedules";
+
 
 export async function getAllSchedules({
   page = 1,
@@ -23,7 +24,8 @@ export async function getAllSchedules({
 }) {
   const today = new Date().toISOString().split("T")[0];
 
-  return db
+  const[data, totalCount] = await Promise.all([
+     db
     .select({
       id: schedules.id,
       doctorId: schedules.doctorId,
@@ -54,7 +56,31 @@ export async function getAllSchedules({
     )
     .orderBy(schedules.dayOfWeek, schedules.startTime)
     .limit(limit)
-    .offset((page - 1) * limit);
+    .offset((page - 1) * limit),
+    db
+      .select({
+        count: count(schedules.id),
+      })
+      .from(schedules)
+      .where(
+        and(
+          doctorId ? eq(schedules.doctorId, doctorId) : undefined,
+          clinicId ? eq(schedules.clinicId, clinicId) : undefined,
+          lte(schedules.validFrom, today),
+          or(
+            isNull(schedules.validUntil),
+            gte(schedules.validUntil, today),
+          ),
+        ),
+      )
+      .then((result) => result[0]?.count ?? 0), 
+    
+  ]);
+  return {
+    data,
+    totalCount,
+  };
+
 }
 
 export async function getScheduleFormData() {

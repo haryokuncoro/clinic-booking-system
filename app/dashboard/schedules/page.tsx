@@ -51,7 +51,7 @@ export default async function SchedulesPage() {
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-          <SchedulesHome schedules={schedules} formData={formData} />
+          <SchedulesHome initialSchedules={schedules.data} initialTotal={schedules.totalCount} formData={formData} />
         </div>
       </SidebarInset>
     </SidebarProvider>

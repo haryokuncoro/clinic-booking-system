@@ -13,23 +13,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import {Schedule} from "./home";
 import {
   createSchedule,
   updateSchedule,
-  type ScheduleInput,
 } from "@/lib/actions/schedule-actions";
+import { ScheduleInput } from "@/lib/validations/schedule-validations";
 
-type Schedule = {
-  id: string;
-  doctorId: string;
-  clinicId: string;
-  dayOfWeek: number;
-  startTime: string;
-  endTime: string;
-  capacity: number;
-  validFrom: string;
-  validUntil: string;
-};
 
 type Props = {
   open: boolean;

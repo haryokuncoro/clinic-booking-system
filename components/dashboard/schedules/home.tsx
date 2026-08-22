@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { ChevronRight, Plus, ChevronLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -21,10 +21,10 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-
+import { getAllSchedules } from "@/lib/actions/schedule-actions"; 
 import { ScheduleDialog } from "./schedule-dialog";
 
-type Schedule = {
+export type Schedule = {
     id: string;
     doctorId: string;
     doctorName: string;
@@ -35,11 +35,12 @@ type Schedule = {
     endTime: string;
     capacity: number;
     validFrom: string;
-    validUntil: string;
+    validUntil: string | null;
 };
 
 type Props = {
-    schedules: Schedule[];
+    initialSchedules: Schedule[];
+    initialTotal: number;
     formData: {
         clinics: { id: string; name: string }[];
         doctors: { id: string; name: string }[];
@@ -55,12 +56,29 @@ const DAYS = [
     "Friday",
     "Saturday",
 ];
+const PAGE_SIZE = 10;
 
-export default function SchedulesHome({ schedules, formData }: Props) {
+export default function SchedulesHome({ initialSchedules, initialTotal, formData }: Props) {
     const [search, setSearch] = useState("");
+    const [schedules, setSchedules] = useState(initialSchedules);
+    const [total, setTotal] = useState(initialTotal);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingSchedule, setEditingSchedule] = useState<Schedule | null>(null);
     const router = useRouter();
+    const [page, setPage] = useState(1);
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const [isPending, startTransition] = useTransition();
+    
+    useEffect(() => {
+        startTransition(async () => {
+            const result = await getAllSchedules({
+                page,
+                limit: PAGE_SIZE,
+            });
+            setSchedules(result.data);
+            setTotal(result.totalCount);
+        });
+    }, [page]);
 
     function openCreateDialog() {
         setEditingSchedule(null);
@@ -187,6 +205,18 @@ export default function SchedulesHome({ schedules, formData }: Props) {
                         )}
                     </TableBody>
                 </Table>
+
+               <div className="mt-4 flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Page {page} of {totalPages}</span>
+                    <div className="flex gap-2">
+                        <Button variant="outline" size="sm" disabled={page <= 1 || isPending} onClick={() => setPage((current) => current - 1)}>
+                            <ChevronLeft /> Previous
+                        </Button>
+                        <Button variant="outline" size="sm" disabled={page >= totalPages || isPending} onClick={() => setPage((current) => current + 1)}>
+                            Next <ChevronRight />
+                        </Button>
+                    </div>
+                </div>
 
                 <ScheduleDialog
                     open={dialogOpen}
