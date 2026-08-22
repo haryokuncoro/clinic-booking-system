@@ -342,7 +342,7 @@ async function seed() {
         .values(
           scheduleData.map((schedule) => ({
             clinicId:
-              insertedClinics[schedule.clinicIndex].id,
+              insertedDoctors[schedule.doctorIndex].clinicId,
 
             doctorId:
               insertedDoctors[schedule.doctorIndex].id,
