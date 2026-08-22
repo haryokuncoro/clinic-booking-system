@@ -11,6 +11,7 @@ import {
   generateSlotsSchema,
   slotIdSchema,
 } from "@/lib/validations/slot-validations";
+import { logger } from "@/lib/logger";
 
 const ACTIVE_BOOKING_STATUSES = ["CONFIRMED", "CHECKED_IN", "COMPLETED"] as const;
 const PATH = "/dashboard/slots";
@@ -229,6 +230,7 @@ export async function generateSlots(input: unknown) {
     .limit(1);
 
   if (!schedule) {
+    logger.error(`Schedule with ID ${scheduleId} not found for generating slots on date ${date}`);
     throw new Error("Schedule not found");
   }
 
@@ -236,10 +238,12 @@ export async function generateSlots(input: unknown) {
     date < schedule.validFrom ||
     (schedule.validUntil && date > schedule.validUntil)
   ) {
+    logger.error(`Schedule with ID ${scheduleId} is not active on date ${date}`);
     throw new Error("Schedule is not active on this date");
   }
 
   if (getDayOfWeek(date) !== schedule.dayOfWeek) {
+    logger.error(`Schedule with ID ${scheduleId} does not apply to day of week for date ${date}`);
     throw new Error("Schedule does not apply to this day");
   }
 
@@ -247,6 +251,7 @@ export async function generateSlots(input: unknown) {
   const end = timeToMinutes(schedule.endTime);
 
   if (start >= end) {
+    logger.error(`Schedule with ID ${scheduleId} has invalid start time ${schedule.startTime} and end time ${schedule.endTime}`);
     throw new Error("Schedule start time must be before end time");
   }
 
@@ -334,10 +339,12 @@ export async function deleteSlot(input: unknown) {
       .limit(1);
 
     if (!slot) {
+      logger.error(`Slot with ID ${slotId} not found for deletion`);
       throw new Error("Slot not found");
     }
 
     if (Number(slot.bookingCount) > 0) {
+      logger.error(`Cannot delete slot with ID ${slotId} because it has active bookings`);
       throw new Error("Cannot delete slot with active bookings");
     }
 

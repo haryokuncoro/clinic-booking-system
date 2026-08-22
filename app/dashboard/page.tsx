@@ -21,7 +21,6 @@ export default async function Page() {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
-  console.log("Session:", session);
   if (!session || session.user.role !== "admin") {
     redirect("/dashboard/login");
   }

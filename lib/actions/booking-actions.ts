@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { and, asc, count, eq, gte, ilike, lte, or } from "drizzle-orm";
 import { z } from "zod";
-
+import {logger} from "@/lib/logger";
 import { db } from "@/db";
 import {
   bookings,
@@ -248,6 +248,7 @@ async function findOrCreatePatientByPhone(input: {
     .returning();
 
   if (!patient) {
+    logger.error(`Failed to create patient for phone ${input.phone}`);
     throw new Error("Failed to create patient");
   }
 
@@ -575,6 +576,7 @@ export async function getBooking(bookingId: string) {
     .limit(1);
 
   if (!booking) {
+    logger.error(`Booking with ID ${bookingId} not found`);
     throw new Error("Booking not found");
   }
 
@@ -629,6 +631,7 @@ export async function cancelBooking(input: unknown) {
       .limit(1);
 
     if (!slot) {
+      logger.error(`Slot with ID ${booking.slotId} not found for booking ${booking.id}`);
       throw new Error("Slot not found");
     }
 
@@ -685,10 +688,12 @@ export async function checkInBooking(input: unknown) {
     .limit(1);
 
   if (!booking) {
+    logger.error(`Booking with ID ${bookingId} not found for check-in`);
     throw new Error("Booking not found");
   }
 
   if (booking.status !== "CONFIRMED") {
+    logger.error(`Cannot check in booking with ID ${bookingId} and status ${booking.status}`);
     throw new Error("Only confirmed bookings can be checked in");
   }
 
@@ -725,6 +730,7 @@ export async function completeBooking(input: unknown) {
   }
 
   if (booking.status !== "CONFIRMED" && booking.status !== "CHECKED_IN") {
+    logger.error(`Cannot complete booking with ID ${bookingId} and status ${booking.status}`);
     throw new Error("Only confirmed or checked-in bookings can be completed");
   }
 
@@ -760,9 +766,8 @@ export async function markBookingNoShow(input: unknown) {
   }
 
   if (booking.status !== "CONFIRMED" && booking.status !== "CHECKED_IN") {
-    throw new Error(
-      "Only confirmed or checked-in bookings can be marked as no-show",
-    );
+    logger.error(`Cannot mark booking with ID ${bookingId} and status ${booking.status} as no-show`);
+    throw new Error("Only confirmed or checked-in bookings can be marked as no-show");
   }
 
   await db
@@ -802,6 +807,7 @@ export async function rescheduleBooking(input: unknown) {
     }
 
     if (booking.status !== "CONFIRMED" && booking.status !== "CHECKED_IN") {
+      logger.error(`Cannot reschedule booking with ID ${data.bookingId} and status ${booking.status}`);
       throw new Error(
         `Cannot reschedule booking with status ${booking.status}`,
       );
@@ -831,10 +837,12 @@ export async function rescheduleBooking(input: unknown) {
     const newSlot = lockedSlots.find((slot) => slot.id === data.newSlotId);
 
     if (!oldSlot) {
+      logger.error(`Old slot with ID ${booking.slotId} not found for booking ${booking.id}`);
       throw new Error("Current slot not found");
     }
 
     if (!newSlot) {
+      logger.error(`New slot with ID ${data.newSlotId} not found for booking ${booking.id}`);
       throw new Error("New slot not found");
     }
 
@@ -854,6 +862,7 @@ export async function rescheduleBooking(input: unknown) {
     const newSlotBookingCount = Number(bookingCount);
 
     if (newSlotBookingCount >= newSlot.capacity) {
+      logger.error(`Cannot reschedule booking ${booking.id} to new slot ${newSlot.id} because it is fully booked`);
       throw new Error("New slot is fully booked");
     }
 

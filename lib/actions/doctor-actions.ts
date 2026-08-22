@@ -7,6 +7,7 @@ import { eq, and, ilike } from "drizzle-orm";
 import z from "zod";
 import { doctorSchema } from "@/lib/validations/doctor-validations";
 import { auth } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 
 const PATH = "/dashboard/doctors";
 
@@ -58,6 +59,7 @@ export async function createDoctor(data: z.infer<typeof doctorSchema>) {
     },
     });
     if (!user) {
+        logger.error(`Failed to create user for doctor with email ${email}`);
         throw new Error("Failed to create user");
     }
 
@@ -97,6 +99,7 @@ export async function updateDoctor(id: string, data: z.infer<typeof doctorSchema
 export async function deactivateDoctor(id: string) {
     const doctor = await db.select().from(doctors).where(eq(doctors.id, id)).limit(1);
     if (doctor.length === 0) {
+        logger.error(`Doctor with ID ${id} not found for deactivation`);
         throw new Error("Doctor not found");
     }
 
@@ -114,6 +117,7 @@ export async function deactivateDoctor(id: string) {
 export async function activateDoctor(id: string) {
     const doctor = await db.select().from(doctors).where(eq(doctors.id, id)).limit(1);
     if (doctor.length === 0) {
+        logger.error(`Doctor with ID ${id} not found for activation`);
         throw new Error("Doctor not found");
     }
 

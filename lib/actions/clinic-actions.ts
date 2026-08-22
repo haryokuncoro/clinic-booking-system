@@ -6,6 +6,7 @@ import { clinics } from "@/db/schema";
 import { eq, and, ilike } from "drizzle-orm";
 import z from "zod";
 import { clinicSchema } from "@/lib/validations/clinic-validations";
+import { logger } from "@/lib/logger";
 
 type CreateClinicInput = z.infer<typeof clinicSchema>;
 type UpdateClinicInput = z.infer<typeof clinicSchema>;
@@ -63,6 +64,7 @@ export async function updateClinic(id: string, data: UpdateClinicInput) {
       .returning();
 
     if (!updatedClinic) {
+      logger.error(`Clinic with ID ${id} not found for update`);
       throw new Error("Clinic not found");
     }
 

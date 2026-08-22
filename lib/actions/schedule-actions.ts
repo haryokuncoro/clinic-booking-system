@@ -7,6 +7,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { schedules, clinics, doctors } from "@/db/schema";
 import { ScheduleInput, scheduleInputSchema } from "@/lib/validations/schedule-validations";
+import { logger } from "@/lib/logger";
 
 const PATH = "/dashboard/schedules";
 
@@ -141,6 +142,7 @@ export async function createSchedule(input: ScheduleInput) {
       ),
     ).then((existingSchedules) => {
       if (existingSchedules.length > 0) {
+        logger.error(`Schedule conflict detected for doctorId ${data.doctorId}, clinicId ${data.clinicId}, dayOfWeek ${data.days[0]}, startTime ${data.startTime}, endTime ${data.endTime}`);
         throw new Error("Schedule conflict detected");
       }
     });
@@ -194,6 +196,7 @@ export async function updateSchedule(id: string, input: ScheduleInput) {
       ),
     ).then((existingSchedules) => {
       if (existingSchedules.length > 0) {
+        logger.error(`Schedule conflict detected for doctorId ${data.doctorId}, clinicId ${data.clinicId}, dayOfWeek ${data.days[0]}, startTime ${data.startTime}, endTime ${data.endTime}`);
         throw new Error("Schedule conflict detected");
       }
     });

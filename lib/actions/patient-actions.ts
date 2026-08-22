@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth";
 import { eq, and, ilike, count } from "drizzle-orm";
 import z from "zod";
 import { patientSchema } from "@/lib/validations/patient-validations";
+import { logger } from "@/lib/logger";
 
 type CreatePatientInput = z.infer<typeof patientSchema>;
 type UpdatePatientInput = z.infer<typeof patientSchema>;
@@ -80,6 +81,7 @@ export async function createPatient(data: CreatePatientInput) {
   });
 
   if (!user) {
+    logger.error(`Failed to create user for patient with email ${data.email}`);
     throw new Error("Failed to create user");
   }
   const patientData = {
@@ -91,6 +93,7 @@ export async function createPatient(data: CreatePatientInput) {
     const [createdPatient] = await tx.insert(patients).values(patientData).returning();
 
     if (!createdPatient) {
+      logger.error(`Failed to create patient for user with ID ${user.user.id}`);
       throw new Error("Failed to create patient");
     }
     return createdPatient;
@@ -110,6 +113,7 @@ export async function updatePatient(id: string, data: UpdatePatientInput) {
       .returning();
 
     if (!updatedPatient) {
+      logger.error(`Patient with ID ${id} not found for update`);
       throw new Error("Patient not found");
     }
 
@@ -129,6 +133,7 @@ export async function deactivatePatient(id: string) {
       .returning();
 
     if (!updatedPatient) {
+      logger.error(`Patient with ID ${id} not found for deactivation`);
       throw new Error("Patient not found");
     }
     revalidatePath(PATH);
@@ -147,6 +152,7 @@ export async function activatePatient(id: string) {
       .returning();
 
     if (!updatedPatient) {
+      logger.error(`Patient with ID ${id} not found for activation`);
       throw new Error("Patient not found");
     }
     revalidatePath(PATH);
