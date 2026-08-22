@@ -190,7 +190,7 @@ export default function PatientsHome({ initialPatients, total }: PatientsHomePro
             <TableCell className="font-medium">{patient.name}</TableCell>
             <TableCell>{patient.email}</TableCell>
             <TableCell>{patient.phone}</TableCell>
-            <TableCell>{patient.isActive ? <p className="text-green-700">Active</p> : <p className="text-red-500">Inactive</p>}</TableCell>
+            <TableCell>{patient.isActive ? <p className="text-primary">Active</p> : <p className="text-red-500">Inactive</p>}</TableCell>
             <TableCell className="text-right">
               <Button onClick={handleEdit(patient)} variant="secondary" size="sm">
                 Edit

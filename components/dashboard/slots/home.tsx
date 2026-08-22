@@ -165,7 +165,7 @@ export default function SlotsHome({
                                     <TableCell>{slot.startTime}</TableCell>
                                     <TableCell>{slot.endTime}</TableCell>
                                     <TableCell>{slot.capacity}</TableCell>
-                                    <TableCell>{slot.bookingCount == slot.capacity ? <p className="text-red-600">Full</p> : <p className="text-green-600">Available</p>}</TableCell>
+                                    <TableCell>{slot.bookingCount == slot.capacity ? <p className="text-red-600">Full</p> : <p className="text-primary">Available</p>}</TableCell>
                                     <TableCell>{slot.bookingCount ?? "-"}</TableCell>
                                     <TableCell className="text-right">
                                         <Button variant="destructive" size="sm" onClick={() => handleToggle(slot)}>
