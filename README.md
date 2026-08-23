@@ -51,6 +51,7 @@ The `/dashboard` area is restricted to users with the `admin` role and includes:
    ```env
    DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
    NEXT_PUBLIC_BASE_URL=http://localhost:3000
+   BETTER_AUTH_SECRET=<secret-key>
    ```
 
 3. Apply the database migrations:
@@ -92,6 +93,3 @@ Open [http://localhost:3000](http://localhost:3000) for the public application. 
 | `bun run generate` | Generate a Drizzle migration; provide a migration name   |
 | `bun run seed`     | Replace the database contents with development seed data |
 
-## Current status
-
-This project is set up for local development and demonstration. Before production use, review authentication and authorization across server actions, replace the seeded credentials, add production-safe environment management, and decide whether public phone-based booking meets the application's privacy and abuse-prevention requirements. The seed script is destructive and should not be run against a production database.
