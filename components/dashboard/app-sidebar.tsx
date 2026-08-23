@@ -100,12 +100,8 @@ const data = {
       ),
       items: [
         {
-          title: "General",
-          url: "#",
-        },
-        {
           title: "Update Profile",
-          url: "#",
+          url: "/dashboard/settings/profile",
         }
       ],
     },
