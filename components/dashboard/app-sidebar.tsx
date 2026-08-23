@@ -15,13 +15,10 @@ import {
 } from "@/components/ui/sidebar"
 import { TerminalSquareIcon, Settings2Icon, UserIcon, HomeIcon, ActivityIcon } from "lucide-react"
 import Link from "next/link"
+import { authClient } from "@/lib/auth-client"
 
 const data = {
-  user: {
-    name: "shadcn",
-    email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
-  },
+  user: { name: "John Doe", email: "john.doe@example.com", avatar: "" },
   navMain: [
     {
       title: "Booking",
@@ -116,6 +113,15 @@ const data = {
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+    const { data: session, isPending } = authClient.useSession()
+    if(!isPending) {
+        data.user = {
+            name: session!.user!.name,
+            email: session!.user!.email!,
+            avatar: ""
+        }
+    }
+
   return (
     <Sidebar variant="inset" {...props}>
       <SidebarHeader>
@@ -137,7 +143,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={data.navMain} />
-        
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={data.user} />
