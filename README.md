@@ -36,14 +36,14 @@ The `/dashboard` area is restricted to users with the `admin` role and includes:
 
 - Node.js 20 or newer
 - PostgreSQL
-- npm, or Bun if you prefer the seed script's native runtime
+- Bun
 
 ## Local setup
 
 1. Install dependencies:
 
    ```bash
-   npm install
+   bun install
    ```
 
 2. Create a `.env` file in the project root:
@@ -56,13 +56,13 @@ The `/dashboard` area is restricted to users with the `admin` role and includes:
 3. Apply the database migrations:
 
    ```bash
-   npm run migrate
+   bun run migrate
    ```
 
 4. Optionally load the development dataset:
 
    ```bash
-   npm run seed
+   bun run seed
    ```
 
    The seed script clears the application tables before inserting data. It creates an admin account with the credentials below, along with sample clinics, doctors, patients, schedules, slots, and bookings.
@@ -75,7 +75,7 @@ The `/dashboard` area is restricted to users with the `admin` role and includes:
 5. Start the development server:
 
    ```bash
-   npm run dev
+   bun run dev
    ```
 
 Open [http://localhost:3000](http://localhost:3000) for the public application. Use `/book` to start a booking and `/dashboard/login` to access the administrator login.
@@ -84,13 +84,13 @@ Open [http://localhost:3000](http://localhost:3000) for the public application. 
 
 | Command            | Description                                              |
 | ------------------ | -------------------------------------------------------- |
-| `npm run dev`      | Start the development server with Turbopack              |
-| `npm run build`    | Create a production build                                |
-| `npm run start`    | Start the production server                              |
-| `npm run lint`     | Run ESLint                                               |
-| `npm run migrate`  | Apply pending Drizzle migrations                         |
-| `npm run generate` | Generate a Drizzle migration; provide a migration name   |
-| `npm run seed`     | Replace the database contents with development seed data |
+| `bun run dev`      | Start the development server with Turbopack              |
+| `bun run build`    | Create a production build                                |
+| `bun run start`    | Start the production server                              |
+| `bun run lint`     | Run ESLint                                               |
+| `bun run migrate`  | Apply pending Drizzle migrations                         |
+| `bun run generate` | Generate a Drizzle migration; provide a migration name   |
+| `bun run seed`     | Replace the database contents with development seed data |
 
 ## Current status
 
