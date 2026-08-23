@@ -96,24 +96,6 @@ export async function getScheduleFormData() {
   };
 }
 
-export async function getScheduleById(id: string) {
-  const result = await db
-    .select({
-      id: schedules.id,
-      doctorId: schedules.doctorId,
-      clinicId: schedules.clinicId,
-      dayOfWeek: schedules.dayOfWeek,
-      startTime: schedules.startTime,
-      endTime: schedules.endTime,
-      validFrom: schedules.validFrom,
-      validUntil: schedules.validUntil,
-    })
-    .from(schedules)
-    .where(eq(schedules.id, id))
-    .limit(1);
-
-  return result[0] ?? null;
-}
 
 export async function createSchedule(input: ScheduleInput) {
   const data = scheduleInputSchema.parse(input);

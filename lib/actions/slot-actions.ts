@@ -8,7 +8,6 @@ import { clinics, doctors, schedules, slots, bookings } from "@/db/schema";
 import {
   dateRangeSchema,
   generateSlotsForDateRangeSchema,
-  generateSlotsSchema,
   slotIdSchema,
 } from "@/lib/validations/slot-validations";
 import { logger } from "@/lib/logger";
@@ -220,102 +219,6 @@ export async function generateSlotsForDateRange(input: unknown) {
   };
 }
 
-export async function generateSlots(input: unknown) {
-  const { scheduleId, date } = generateSlotsSchema.parse(input);
-
-  const [schedule] = await db
-    .select()
-    .from(schedules)
-    .where(eq(schedules.id, scheduleId))
-    .limit(1);
-
-  if (!schedule) {
-    logger.error(`Schedule with ID ${scheduleId} not found for generating slots on date ${date}`);
-    throw new Error("Schedule not found");
-  }
-
-  if (
-    date < schedule.validFrom ||
-    (schedule.validUntil && date > schedule.validUntil)
-  ) {
-    logger.error(`Schedule with ID ${scheduleId} is not active on date ${date}`);
-    throw new Error("Schedule is not active on this date");
-  }
-
-  if (getDayOfWeek(date) !== schedule.dayOfWeek) {
-    logger.error(`Schedule with ID ${scheduleId} does not apply to day of week for date ${date}`);
-    throw new Error("Schedule does not apply to this day");
-  }
-
-  const start = timeToMinutes(schedule.startTime);
-  const end = timeToMinutes(schedule.endTime);
-
-  if (start >= end) {
-    logger.error(`Schedule with ID ${scheduleId} has invalid start time ${schedule.startTime} and end time ${schedule.endTime}`);
-    throw new Error("Schedule start time must be before end time");
-  }
-
-  const result = await db
-    .insert(slots)
-    .values({
-      scheduleId: schedule.id,
-      date,
-      startTime: schedule.startTime,
-      endTime: schedule.endTime,
-      capacity: schedule.capacity,
-      status: "AVAILABLE",
-    })
-    .onConflictDoNothing({
-      target: [slots.scheduleId, slots.date],
-    });
-
-  revalidatePath(PATH);
-
-  return {
-    success: true,
-    created: result.rowCount ?? 0,
-  };
-}
-
-export async function getSlotsByDate(date: string) {
-  const parsedDate = z.string().date().parse(date);
-
-  return db
-    .select({
-      id: slots.id,
-      scheduleId: slots.scheduleId,
-      date: slots.date,
-      startTime: slots.startTime,
-      endTime: slots.endTime,
-      capacity: slots.capacity,
-      status: slots.status,
-
-      doctorId: doctors.id,
-      doctorName: doctors.name,
-
-      clinicId: clinics.id,
-      clinicName: clinics.name,
-    })
-    .from(slots)
-    .innerJoin(schedules, eq(slots.scheduleId, schedules.id))
-    .innerJoin(doctors, eq(schedules.doctorId, doctors.id))
-    .innerJoin(clinics, eq(schedules.clinicId, clinics.id))
-    .where(eq(slots.date, parsedDate))
-    .orderBy(asc(slots.startTime));
-}
-
-export async function getSlotsBySchedule(scheduleId: string, date: string) {
-  const id = z.uuid().parse(scheduleId);
-
-  const parsedDate = z.string().date().parse(date);
-
-  return db
-    .select()
-    .from(slots)
-    .where(and(eq(slots.scheduleId, id), eq(slots.date, parsedDate)))
-    .orderBy(asc(slots.startTime));
-}
-
 export async function deleteSlot(input: unknown) {
   const { slotId } = slotIdSchema.parse(input);
 
@@ -358,11 +261,6 @@ export async function deleteSlot(input: unknown) {
   };
 }
 
-
-function timeToMinutes(time: string): number {
-  const [hours, minutes] = time.split(":").map(Number);
-  return hours * 60 + minutes;
-}
 
 function addDays(date: string, days: number): string {
   const value = new Date(`${date}T00:00:00Z`);

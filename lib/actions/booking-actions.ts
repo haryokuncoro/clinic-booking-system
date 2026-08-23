@@ -125,9 +125,6 @@ export async function bookBooking(input: unknown) {
   });
 }
 
-export async function createBooking(input: unknown) {
-  return bookBooking(input);
-}
 
 /* -------------------------------------------------------------------------- */
 /* Booking Form Data                                                          */
@@ -270,110 +267,6 @@ export async function submitPublicBooking(input: unknown) {
   });
 }
 
-/* -------------------------------------------------------------------------- */
-/* Get Slots By Date Range                                                    */
-/* -------------------------------------------------------------------------- */
-
-export async function getSlotsByDateRange(input: unknown) {
-  const { startDate, endDate, clinicId, doctorId, status, page, limit } =
-    getSlotsSchema.parse(input);
-
-  const offset = (page - 1) * limit;
-
-  const filters = and(
-    gte(slots.date, startDate),
-    lte(slots.date, endDate),
-
-    clinicId ? eq(schedules.clinicId, clinicId) : undefined,
-
-    doctorId ? eq(schedules.doctorId, doctorId) : undefined,
-
-    status ? eq(slots.status, status) : undefined,
-  );
-
-  const [slotList, countResult] = await Promise.all([
-    db
-      .select({
-        id: slots.id,
-        scheduleId: slots.scheduleId,
-        date: slots.date,
-        startTime: slots.startTime,
-        endTime: slots.endTime,
-        capacity: slots.capacity,
-        status: slots.status,
-
-        doctorId: doctors.id,
-        doctorName: doctors.name,
-
-        clinicId: clinics.id,
-        clinicName: clinics.name,
-
-        bookingCount: count(bookings.id),
-      })
-      .from(slots)
-      .innerJoin(schedules, eq(slots.scheduleId, schedules.id))
-      .innerJoin(doctors, eq(schedules.doctorId, doctors.id))
-      .innerJoin(clinics, eq(schedules.clinicId, clinics.id))
-      .leftJoin(
-        bookings,
-        and(eq(bookings.slotId, slots.id), activeBookingCondition()),
-      )
-      .where(filters)
-      .groupBy(
-        slots.id,
-        slots.scheduleId,
-        slots.date,
-        slots.startTime,
-        slots.endTime,
-        slots.capacity,
-        slots.status,
-
-        doctors.id,
-        doctors.name,
-
-        clinics.id,
-        clinics.name,
-      )
-      .orderBy(asc(slots.date), asc(slots.startTime))
-      .limit(limit)
-      .offset(offset),
-
-    db
-      .select({
-        total: count(),
-      })
-      .from(slots)
-      .innerJoin(schedules, eq(slots.scheduleId, schedules.id))
-      .where(filters),
-  ]);
-
-  const total = Number(countResult[0]?.total ?? 0);
-
-  const data = slotList.map((slot) => {
-    const bookingCount = Number(slot.bookingCount);
-
-    return {
-      ...slot,
-      bookingCount,
-      availableCapacity: Math.max(0, slot.capacity - bookingCount),
-    };
-  });
-
-  const totalPages = Math.ceil(total / limit);
-
-  return {
-    data,
-
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages,
-      hasNextPage: page < totalPages,
-      hasPreviousPage: page > 1,
-    },
-  };
-}
 
 /* -------------------------------------------------------------------------- */
 /* Get Bookings                                                               */
@@ -506,81 +399,6 @@ export async function getBookings(input: unknown = {}) {
       hasPreviousPage: page > 1,
     },
   };
-}
-
-/* -------------------------------------------------------------------------- */
-/* Get Single Booking                                                         */
-/* -------------------------------------------------------------------------- */
-
-export async function getBooking(bookingId: string) {
-  const id = bookingIdSchema.parse({
-    bookingId,
-  }).bookingId;
-
-  const [booking] = await db
-    .select({
-      id: bookings.id,
-      bookingCode: bookings.bookingCode,
-
-      status: bookings.status,
-
-      reasonForVisit: bookings.reasonForVisit,
-
-      checkedInAt: bookings.checkedInAt,
-
-      cancelledAt: bookings.cancelledAt,
-
-      cancelledBy: bookings.cancelledBy,
-
-      cancellationReason: bookings.cancellationReason,
-
-      createdAt: bookings.createdAt,
-
-      updatedAt: bookings.updatedAt,
-
-      patient: {
-        id: patients.id,
-        name: patients.name,
-        phone: patients.phone,
-        dateOfBirth: patients.dateOfBirth,
-      },
-
-      doctor: {
-        id: doctors.id,
-        name: doctors.name,
-        specialty: doctors.specialty,
-      },
-
-      clinic: {
-        id: clinics.id,
-        name: clinics.name,
-        address: clinics.address,
-        phone: clinics.phone,
-      },
-
-      slot: {
-        id: slots.id,
-        date: slots.date,
-        startTime: slots.startTime,
-        endTime: slots.endTime,
-        capacity: slots.capacity,
-      },
-    })
-    .from(bookings)
-    .innerJoin(patients, eq(bookings.patientId, patients.id))
-    .innerJoin(slots, eq(bookings.slotId, slots.id))
-    .innerJoin(schedules, eq(slots.scheduleId, schedules.id))
-    .innerJoin(doctors, eq(schedules.doctorId, doctors.id))
-    .innerJoin(clinics, eq(schedules.clinicId, clinics.id))
-    .where(eq(bookings.id, id))
-    .limit(1);
-
-  if (!booking) {
-    logger.error(`Booking with ID ${bookingId} not found`);
-    throw new Error("Booking not found");
-  }
-
-  return booking;
 }
 
 /* -------------------------------------------------------------------------- */
