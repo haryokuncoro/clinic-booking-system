@@ -16,8 +16,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   createSchedule,
   updateSchedule,
-  type ScheduleInput,
 } from "@/lib/actions/schedule-actions";
+
+import type { ScheduleInput } from "@/lib/validations/schedule-validations";
 
 type Schedule = {
   id: string;
